@@ -69,6 +69,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'pfe.middleware.MaintenanceModeMiddleware',
+    'pfe.middleware.UploadSizeValidationMiddleware',
     'axes.middleware.AxesMiddleware',
     'pfe.timing_middleware.TimingMiddleware',
     #'debug_toolbar.middleware.DebugToolbarMiddleware',
@@ -94,8 +95,8 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760
-FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760
+DATA_UPLOAD_MAX_MEMORY_SIZE = None  # Django aceita o corpo multipart grande.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB em bytes. arquivos maiores que 10 MB vão para disco temporário, não RAM.
 
 ROOT_URLCONF = "pfe.urls"
 

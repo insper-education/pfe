@@ -120,6 +120,25 @@ def cria_documento(request, forca_confidencial=False, usuario=None):
     content_type = request.META.get("CONTENT_TYPE", "")
     leitura_upload_inicio = time.time()
 
+    # Validação extra: verificar tamanho do content_length ANTES de processar
+    if content_length_header:
+        try:
+            content_length = int(content_length_header)
+            configuracao = Configuracao.objects.only("maxMB_filesize").first()
+            if configuracao and request.user.tipo_de_usuario != 4:
+                max_size_bytes = configuracao.maxMB_filesize * 1048576
+                if content_length > max_size_bytes:
+                    logger.warning(
+                        "Upload FILES rejected - size exceeds limit | user_id=%s | path=%s | content_length=%s | max_size_bytes=%s",
+                        getattr(request.user, "id", None),
+                        request.path,
+                        content_length,
+                        max_size_bytes,
+                    )
+                    return f"<h1>Erro: Tamanho do arquivo maior que o permitido de {configuracao.maxMB_filesize}MB.</h1>"
+        except (ValueError, TypeError):
+            pass
+
     logger.warning(
         "Upload FILES read started | user_id=%s | path=%s | content_length=%s | content_type=%s",
         getattr(request.user, "id", None),
