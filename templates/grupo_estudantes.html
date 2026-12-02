@@ -8,14 +8,18 @@
 
 <style>.lista-estudantes li {margin-bottom: 1px;}</style>
 
-<b>{% lng "Grupo:" "Group:" %}</b>
 {% with alocacoes=projeto.alocacao_set.all %}
-  <a class="email" href="mailto:{% for alocacao in alocacoes %}{{alocacao.aluno.user.email}}{% if not forloop.last %},{% endif %}{% endfor %}?subject=Capstone%20Insper%20-%20Projeto:%20{{projeto}}&body={% for alocacao in alocacoes %}{% if not forloop.first %}{% if forloop.last %}%20e{% else %},{% endif %}%20{% endif %}{{alocacao.aluno.user.get_full_name}}{% endfor %},%0D%0A%0D%0" target="_blank">
-    <i class="fas fa-mail-bulk"></i>
-  </a>
-  <ul class="lista-estudantes">
-    {% for alocacao in alocacoes %}
-      <li>{% include "mostra_estudante.html" %}</li>
-    {% endfor %}
-  </ul>
+  {% if not alocacoes %}
+    <p style="color: red;">{% lng "Nenhum estudante alocado." "No students allocated." %}</p>
+  {% else %}
+    <b>{% lng "Grupo:" "Group:" %}</b>
+    <a class="email" href="mailto:{% for alocacao in alocacoes %}{{alocacao.aluno.user.email}}{% if not forloop.last %},{% endif %}{% endfor %}?subject=Capstone%20Insper%20-%20Projeto:%20{{projeto}}&body={% for alocacao in alocacoes %}{% if not forloop.first %}{% if forloop.last %}%20e{% else %},{% endif %}%20{% endif %}{{alocacao.aluno.user.get_full_name}}{% endfor %},%0D%0A%0D%0" target="_blank">
+      <i class="fas fa-mail-bulk"></i>
+    </a>
+    <ul class="lista-estudantes">
+      {% for alocacao in alocacoes %}
+        <li>{% include "mostra_estudante.html" %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 {% endwith %}

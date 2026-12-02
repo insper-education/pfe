@@ -372,19 +372,29 @@ def _calendar_invite_banca(banca, subject, recipient_list, mensagem, atualizada=
     sequence_base = banca.calendar_sequence or 0
     sequence = sequence_base + 1 if (atualizada or excluida) else sequence_base
 
-    link_projeto = settings.SERVER + reverse("projeto_infos", args=[projeto.id])
+    if projeto:
+        link_projeto = settings.SERVER + reverse("projeto_infos", args=[projeto.id])
+    else:
+        link_projeto = None 
 
     estudantes = []
     if banca.alocacao:
         estudantes = [banca.alocacao.aluno]
-    else:
+    elif projeto:
         estudantes = list(Aluno.objects.filter(alocacao__projeto=projeto).filter(trancado=False).distinct())
+    else:
+        estudantes = []
 
-    descricao_linhas = [f"Banca do Projeto {projeto.get_titulo_org()}"]
+    
+    if projeto:
+        descricao_linhas = [f"Banca do Projeto {projeto.get_titulo_org()}"]
+    else:
+        descricao_linhas = [f"Banca"]
+
     if banca.link:
         descricao_linhas.append("")
         descricao_linhas.append(f"Link: {banca.link}")
-    if projeto.orientador and projeto.orientador.user:
+    if projeto and projeto.orientador and projeto.orientador.user:
         descricao_linhas.append("")
         descricao_linhas.append(f"Orientador: {projeto.orientador.user.get_full_name()}")
 
@@ -394,7 +404,7 @@ def _calendar_invite_banca(banca, subject, recipient_list, mensagem, atualizada=
         descricao_linhas.append("Membros da banca:")
         for membro in membros:
             membro_linha = f"- {membro.get_full_name()}"
-            if projeto.orientador and membro == projeto.orientador.user:
+            if projeto and projeto.orientador and membro == projeto.orientador.user:
                 membro_linha += " [orientador]"
             descricao_linhas.append(membro_linha)
 
@@ -404,9 +414,10 @@ def _calendar_invite_banca(banca, subject, recipient_list, mensagem, atualizada=
         for estudante in estudantes:
             descricao_linhas.append(f"- {estudante.user.get_full_name()}")
 
-    descricao_linhas.append("")
-    descricao_linhas.append(f"Projeto: {projeto.get_titulo_org()}")
-    descricao_linhas.append(f"Link do projeto: {link_projeto}")
+    if projeto:
+        descricao_linhas.append("")
+        descricao_linhas.append(f"Projeto: {projeto.get_titulo_org()}")
+        descricao_linhas.append(f"Link do projeto: {link_projeto}")
     descricao = "\n".join(descricao_linhas)
 
     attendees_by_email = {}
@@ -1283,7 +1294,8 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
     projeto = banca.get_projeto()
     if banca.alocacao:
         subject += " - Estudante: " + banca.alocacao.aluno.user.get_full_name()
-    subject += " [" + projeto.organizacao.nome + "] " + projeto.get_titulo()
+    if projeto and projeto.organizacao:
+        subject += " [" + projeto.organizacao.nome + "] " + projeto.get_titulo()
 
     # Administradores já podem agendar bancas intersectadas em editar_banca, então não bloqueia o envio aqui.
     BLOQUEAR = bloquear_interseccao
@@ -1301,12 +1313,17 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
     recipient_list.extend(membro.email for membro in membros)
     if banca.alocacao:  # Probation
         recipient_list.append(banca.alocacao.aluno.user.email)
-    else:
+    elif projeto:
         recipient_list.extend(alocacao.aluno.user.email for alocacao in projeto.alocacao_set.all())
     if configuracao.coordenacao:
         recipient_list.append(configuracao.coordenacao.user.email)
     if configuracao.operacao:
         recipient_list.append(configuracao.operacao.email)
+
+    if projeto:
+        link = settings.SERVER + reverse("projeto_infos", args=[projeto.id])
+    else:
+        link = None
 
     context_carta = {
         "banca": banca,
@@ -1314,9 +1331,9 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
         "excluida": excluida,
         "enviar": enviar,
         "projeto": projeto,
-        "link": settings.SERVER + reverse("projeto_infos", args=[projeto.id]),
+        "link": link,
         "interseccao": interseccao,
-        "orientador": projeto.orientador,
+        "orientador": projeto.orientador if projeto else None,
         "membros": membros,
         "request": request,
         "atualizacao": atualizacao,
@@ -1330,7 +1347,7 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
         reply_to = None
         organizer_email = None
         organizer_name = None
-        if projeto.orientador and projeto.orientador.user and projeto.orientador.user.email:
+        if projeto and projeto.orientador and projeto.orientador.user and projeto.orientador.user.email:
             organizer_email = projeto.orientador.user.email
             organizer_name = projeto.orientador.user.get_full_name()
             reply_to = [organizer_email]

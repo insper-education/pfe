@@ -761,16 +761,20 @@
       $("#div_alocacoes").show();
       $("#div_estudante").show();
       // Make alocacao required and projeto not required
-      $("#alocacao").prop("required",true);
-      $("#projeto").prop("required",false);
+      {% if not request.user.eh_admin %} // Coordenador pode marcar sem projeto ou alocação
+        $("#alocacao").prop("required",true);
+        $("#projeto").prop("required",false);
+      {% endif %}
     } else {
       // Hide div_alocacoes e div_estudante
       $("#div_projetos").show();
       $("#div_alocacoes").hide();
       $("#div_estudante").hide();
       // Make projeto required and alocacao not required
-      $("#projeto").prop("required",true);
-      $("#alocacao").prop("required",false);
+      {% if not request.user.eh_admin %} // Coordenador pode marcar sem projeto ou alocação
+        $("#projeto").prop("required",true);
+        $("#alocacao").prop("required",false);
+      {% endif %}
     }
 
     sel_pt = "-- selecione membro da banca --";
