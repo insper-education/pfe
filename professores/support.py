@@ -1500,6 +1500,9 @@ def mensagem_orientador(banca, geral=False):
     
     projeto = banca.get_projeto()
 
+    if not projeto:
+        return None
+
     # Buscando Avaliadores e Avaliações
     avaliadores = {}
     for objetivo in objetivos:
