@@ -61,7 +61,7 @@ def retorna_bancas(request):
         title += "</u>"
         for membro in membros:
             title += f"\n<br>&bull; {membro.get_full_name()}"
-            if projeto.orientador and projeto.orientador.user == membro:
+            if projeto and projeto.orientador and projeto.orientador.user == membro:
                 title += " (O)"
 
         if banca.tipo_evento and banca.tipo_evento.cor:
