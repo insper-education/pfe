@@ -248,7 +248,10 @@ def _sync_banca_google_calendar(banca, subject, recipient_list, excluida=False, 
         end_dt = banca.endDate or (banca.startDate + datetime.timedelta(hours=1))
         projeto = banca.get_projeto()
         tz_name = _calendar_timezone_name()
-        link_projeto = settings.SERVER + reverse("projeto_infos", args=[projeto.id])
+        if projeto:
+            link_projeto = settings.SERVER + reverse("projeto_infos", args=[projeto.id])
+        else:
+            link_projeto = None
 
         location_parts = []
         if banca.location:
@@ -258,16 +261,21 @@ def _sync_banca_google_calendar(banca, subject, recipient_list, excluida=False, 
         location = " | ".join(location_parts) if location_parts else "A definir"
 
         orientador_texto = organizer_name or "A definir"
-        if not organizer_name and projeto.orientador and projeto.orientador.user:
+        if not organizer_name and (projeto and projeto.orientador and projeto.orientador.user):
             orientador_texto = projeto.orientador.user.get_full_name()
 
-        descricao_linhas = [
-            f"Banca do Projeto {projeto.get_titulo_org()}",
-            "",
-            f"Responsável (orientador): {orientador_texto}",
-            f"Projeto: {projeto.get_titulo_org()}",
-            f"Link do projeto: {link_projeto}",
-        ]
+        if projeto:
+            descricao_linhas = [
+                f"Banca do Projeto {projeto.get_titulo_org()}",
+                "",
+                f"Responsável (orientador): {orientador_texto}",
+                f"Projeto: {projeto.get_titulo_org()}",
+                f"Link do projeto: {link_projeto}",
+            ]
+        else:
+            descricao_linhas = [
+                f"Banca",
+            ]
         if banca.link:
             descricao_linhas.insert(2, f"Link: {banca.link}")
 
