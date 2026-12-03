@@ -43,7 +43,6 @@
         {% with projeto=banca.get_projeto %}
           <tr class="item" data-user="{{banca.get_sigla}}">
             <td>{% lng banca.tipo_evento.nome banca.tipo_evento.nome_en %}</td>
-            {% comment %} <td>{{banca.startDate|date:"d/m/Y"}}</td> {% endcomment %}
             <td><span class="texto-longo">{% lng "De" "From" %}:{{banca.startDate}}<br>{% lng "A" "To" %}: {{banca.endDate}}</span>
                 <span class="texto-curto">{% lng "De" "From" %}: {{banca.startDate|date:"d/m/y H:i"}}<br>{% lng "A" "To" %}: {{banca.endDate|date:"d/m/y H:i"}}</span></td>
             <td data-order="{{projeto.get_titulo}}" style="width: 48%;">
@@ -51,7 +50,7 @@
               {% if projeto.organizacao %}
                 [<a href="{% url 'organizacao_completo' projeto.organizacao.id %}">{{ projeto.organizacao.nome }}</a>]
               {% else %}
-                [<i>Organização não definida</i>]
+                [<i>{% lng "Organização não definida" "Organization not defined" %}</i>]
               {% endif %}
               {% if projeto %}
                 <a href="{% url 'projeto_infos' projeto.id %}">
@@ -63,11 +62,10 @@
                 <a href="{% url 'professor_detail' projeto.orientador.id %}">{{ projeto.orientador }}</a>
                 <a href="mailto:{{projeto.orientador.user.email}}"> &lt;{{projeto.orientador.user.email}}&gt;</a>
               {% else %}
-                <i>Orientador não definido</i>
+                <i>{% lng "Orientador não definido" "Advisor not defined" %}</i>
               {% endif %}
             <br>
-            {% comment %} Probation {% endcomment %}
-            {% if banca.alocacao %}
+            {% if banca.alocacao %}  {% comment %} Probation {% endcomment %}
               {% lng "Estudante" "Student" %}:
               <ul><li>
                   <a href="{% url 'estudante_detail' banca.alocacao.aluno.id %}">{{ banca.alocacao.aluno.user.get_full_name }}</a>
@@ -84,6 +82,19 @@
                 {% endfor %}
                 </ul>
               {% endif %}
+            </td>
+            <td>
+              {% if banca.link %}
+                <a href="{{banca.link}}" target="_blank" rel="noopener noreferrer">
+                  {{banca.link}}
+                </a>
+              {% endif %}
+            </td>
+            <td>{% if banca.location %}{{banca.location}}{% endif %}</td>
+            <td>
+              <a href="{% url 'banca_avaliar' banca.slug %}">
+                {{request.scheme}}://{{ request.get_host }}{% url 'banca_avaliar' banca.slug %}
+              </a>
             </td>
             <td>
               {% for membro, avaliacao in banca.get_avaliadores_todos.items %}

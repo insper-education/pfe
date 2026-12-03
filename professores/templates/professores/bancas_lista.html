@@ -18,6 +18,12 @@
 {% block content %}
 
   {% include "edicoes.html" with com_proximas=True com_tipo_banca=True %}
+
+  <a href="{% url 'bancas_tabela_agenda' %}" class="btn btn-outline-primary btn-sm mb-2 float-right">
+    <i class="fas fa-table mr-1" aria-hidden="true"></i>
+    {% lng "Ver tabela de bancas" "View examination boards table" %}
+  </a>
+  
   {% include "informacoes_ml.html" %}<br>
   
   {% if projeto %}

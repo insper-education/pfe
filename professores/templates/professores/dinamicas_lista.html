@@ -115,6 +115,13 @@
   </script>
 
   {% include "edicoes.html" with com_proximas=True com_tematicas_mentorias=tematicas %}
+
+  <a href="{% url 'dinamicas_tabela_agenda' %}" class="btn btn-outline-primary btn-sm mb-2 float-right">
+    <i class="fas fa-table mr-1" aria-hidden="true"></i>
+    {% lng "Ver tabela de mentorias" "View mentoring table" %}
+  </a>
+  
+
   {% include "informacoes_ml.html" %}<br>
 
   {% if projeto %}

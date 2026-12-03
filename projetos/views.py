@@ -597,6 +597,9 @@ def bancas_tabela_agenda(request):
         cabecalhos = [{"pt": "Tipo", "en": "Type"},
                         {"pt": "Data", "en": "Date"},
                         {"pt": "Projeto/Estudante", "en": "Project/Student"},
+                        {"pt": "Vídeo-Conferência", "en": "Video Conference"},
+                        {"pt": "Local", "en": "Location"},
+                        {"pt": "Formulário de Avaliação", "en": "Evaluation Form"},
                         {"pt": "Avaliadores", "en": "Evaluators"},]
         
         context = {
