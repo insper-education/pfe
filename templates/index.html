@@ -75,6 +75,7 @@
               document.body.removeChild(newScript);
             });
             esconde_lingua();
+            $(cardContent).find("[data-toggle='tooltip']").tooltip("dispose").tooltip({trigger: "hover", boundary: "window"});
           })
           .catch(error => {
             console.error("Error loading content:", error);
