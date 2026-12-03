@@ -3337,12 +3337,26 @@ def resultado_p_certificacao(request):
 
         recomendacoes = {nome: [] for nome in ["Banca Final", "Banca Intermediária"]}
         notas = {nome: [] for nome in ["Falconi"]}
+        apto = []
 
         for projeto in projetos:
-            bi = Banca.objects.filter(projeto=projeto, tipo_evento__sigla="BI").last() 
-            recomendacoes["Banca Intermediária"].append(bi.get_recomendacao_destaque() if bi else None)
+            projeto_apto = True
+            bi = Banca.objects.filter(projeto=projeto, tipo_evento__sigla="BI").last()
+            if bi:
+                rec = bi.get_recomendacao_destaque()
+                recomendacoes["Banca Intermediária"].append(rec)
+                if not rec["tudo_destaque"]:
+                    projeto_apto = False
+            else:
+                recomendacoes["Banca Intermediária"].append(None)
             bf = Banca.objects.filter(projeto=projeto, tipo_evento__sigla="BF").last()
-            recomendacoes["Banca Final"].append(bf.get_recomendacao_destaque() if bf else None)
+            if bf:
+                rec = bf.get_recomendacao_destaque()
+                recomendacoes["Banca Final"].append(rec)
+                if not rec["tudo_destaque"]:
+                    projeto_apto = False
+            else:
+                recomendacoes["Banca Final"].append(None)
 
             # Banca Intermediária
             aval_i = Avaliacao2.objects.filter(projeto=projeto, exame__sigla="BI")  # BI
@@ -3372,12 +3386,14 @@ def resultado_p_certificacao(request):
                                 "banca": banca,
                                 "peso": peso,
                                 })
+            apto.append(projeto_apto)
         
         tabela = zip(projetos,
-                        recomendacoes["Banca Intermediária"],
-                        recomendacoes["Banca Final"],
-                        notas["Falconi"],
-                        )
+                     apto,
+                     recomendacoes["Banca Intermediária"],
+                     recomendacoes["Banca Final"],
+                     notas["Falconi"]
+                    )
 
         context = {
                 "tabela": tabela,

@@ -113,31 +113,20 @@
               <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(2)')">{% lng "Projeto" "Project" %}</th>
               <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(3)', 'n')">{% lng "Período" "Semester" %}</th>
               <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(4)')">{% lng "Orientador" "Advisor" %}</th>
-              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(5)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Intermediária">{% lng "Banca Inter." "Inter. Board" %}</th> {% comment %} Banca Intermediária {% endcomment %}
-              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(6)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Final">{% lng "Banca Final" "Final Board" %}</th> {% comment %} Banca Final {% endcomment %}
-              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(7)', 'n')">{% lng "Média Bancas" "Average Boards" %}</th>
-              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(8)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Falconi">{% lng "Banca Falconi" "Falconi Board" %}</th> {% comment %} Banca Falconi {% endcomment %}
-              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(9)', 'n')" data-toggle="tooltip" data-html="true" animation="true" title="Nota Certificado">{% lng "Nota Certificado" "Certificate Grade" %}</th> {% comment %} Nota Certificado {% endcomment %}
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(5)')">{% lng "Apto" "Eligible" %}</th>
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(6)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Intermediária">{% lng "Banca Inter." "Inter. Board" %}</th> {% comment %} Banca Intermediária {% endcomment %}
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(7)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Final">{% lng "Banca Final" "Final Board" %}</th> {% comment %} Banca Final {% endcomment %}
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(8)', 'n')">{% lng "Média Bancas" "Average Boards" %}</th>
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(9)')" data-toggle="tooltip" data-html="true" animation="true" title="Banca Falconi">{% lng "Banca Falconi" "Falconi Board" %}</th> {% comment %} Banca Falconi {% endcomment %}
+              <th onclick="sort('#ProjetosTable', '.item', 'td:nth-child(10)', 'n')" data-toggle="tooltip" data-html="true" animation="true" title="Nota Certificado">{% lng "Nota Certificado" "Certificate Grade" %}</th> {% comment %} Nota Certificado {% endcomment %}
             </tr>      
           </thead>
 
           <tbody>
-            {% for projeto, recomendacao_bi, recomendacao_bf, notas_falconi in tabela %} 
+            {% for projeto, apto, recomendacao_bi, recomendacao_bf, notas_falconi in tabela %} 
               <tr class="item
-                {% if recomendacao_bi and recomendacao_bi.tudo_destaque %}
-                  {% if recomendacao_bf %}
-                    {% if recomendacao_bf.tudo_destaque %}
-                      tudo_destaque
-                    {% endif %}
-                  {% else %}
-                    tudo_destaque
-                  {% endif %}
-                {% endif %}
-                {% if notas_falconi.certificacao == "E" %}
-                  certificacao_excelencia
-                {% elif notas_falconi.certificacao == "D" %}
-                  certificacao_destaque
-                {% endif %}">
+                {% if apto %}tudo_destaque{% endif %}
+                {% if notas_falconi.certificacao == "E" %}certificacao_excelencia{% elif notas_falconi.certificacao == "D" %}certificacao_destaque{% endif %}">
 
                   <td class="text-center">
                     <a class="imprimir" href="{% url 'projeto_infos' projeto.id %}">{{ forloop.counter }}</a>
@@ -175,6 +164,14 @@
                     {% if projeto.orientador %}
                     <a class="imprimir" href="{% url 'professor_detail' projeto.orientador.id %}">{{ projeto.orientador }}</a>
                     {% else %}{% lng "Orientador não definido" "Advisor not defined" %}{% endif %}
+                  </td>
+
+                  <td class="text-center">
+                    {% if apto %}
+                      <span style="color:green;">&#10004;</span>
+                    {% else %}
+                      <span style="color:red;">&#10008;</span>
+                    {% endif %}
                   </td>
 
                   {% comment %} Banca Intermediária {% endcomment %}
