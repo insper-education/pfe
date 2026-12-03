@@ -134,7 +134,7 @@ def configurar_meet_como_aberto(creds, join_url):
     return updated_space
 
 
-def criar_reuniao_meet(subject, start_dt, end_dt, description="", recipient_list=None):
+def criar_reuniao_meet(subject, start_dt, end_dt, description="", recipient_list=None, event_id=None):
     """Cria evento no Google Calendar com Meet e retorna (join_url, event_id). Retorna (None, None) se falhar."""
 
     try:
@@ -169,12 +169,33 @@ def criar_reuniao_meet(subject, start_dt, end_dt, description="", recipient_list
                 }
             },
         }
-        created = calendar_service.events().insert(
-            calendarId=settings.GOOGLE_CALENDAR_ID,
-            body=event,
-            conferenceDataVersion=1,
-            sendUpdates="none",
-        ).execute()
+        created = None
+        if event_id:
+            try:
+                created = calendar_service.events().get(
+                    calendarId=settings.GOOGLE_CALENDAR_ID, eventId=event_id,
+                ).execute()
+            except HttpError as exc:
+                if not getattr(exc, "resp", None) or exc.resp.status != 404:
+                    raise
+            if created:
+                conferencia = created.get("conferenceData") or {}
+                status = (conferencia.get("createRequest") or {}).get("status", {}).get("statusCode")
+                if not conferencia.get("entryPoints") and status != "pending":
+                    created = calendar_service.events().patch(
+                        calendarId=settings.GOOGLE_CALENDAR_ID, eventId=event_id,
+                        body={"conferenceData": event["conferenceData"]},
+                        conferenceDataVersion=1, sendUpdates="none",
+                    ).execute()
+            else:
+                event["id"] = event_id
+        if created is None:
+            created = calendar_service.events().insert(
+                calendarId=settings.GOOGLE_CALENDAR_ID,
+                body=event,
+                conferenceDataVersion=1,
+                sendUpdates="none",
+            ).execute()
 
         logger.info(
             "Evento Google criado: id=%s, organizer=%s, htmlLink=%s",
@@ -183,7 +204,7 @@ def criar_reuniao_meet(subject, start_dt, end_dt, description="", recipient_list
             created.get("htmlLink"),
         )
 
-        entry_points = created.get("conferenceData", {}).get("entryPoints", [])
+        entry_points = (created.get("conferenceData") or {}).get("entryPoints") or []
         join_url = next((ep["uri"] for ep in entry_points if ep.get("entryPointType") == "video"), None)
 
         if not join_url:
@@ -209,22 +230,56 @@ def criar_reuniao_meet(subject, start_dt, end_dt, description="", recipient_list
         return None, None
 
 
+def gerar_meet_encontro(encontro, subject=None, recipient_list=None):
+    """Gera ou recupera o Meet do encontro e salva o link."""
+    if encontro.link:
+        return True
+    if not encontro.startDate:
+        logger.error("Mentoria sem data para gerar Meet: encontro_id=%s", encontro.id)
+        return False
+    end_dt = encontro.endDate or (encontro.startDate + datetime.timedelta(hours=1))
+    if subject is None:
+        tema = encontro.tematica.nome if encontro.tematica else "Encontro"
+        subject = f"Capstone | Mentoria - {tema} - Agendada"
+        if encontro.projeto and encontro.projeto.organizacao:
+            subject += " [" + encontro.projeto.organizacao.nome + "] " + encontro.projeto.get_titulo()
+    if recipient_list is None:
+        recipient_list = []
+        if encontro.facilitador and encontro.facilitador.email:
+            recipient_list.append(encontro.facilitador.email)
+        if encontro.projeto:
+            recipient_list.extend(
+                alocacao.aluno.user.email for alocacao in encontro.projeto.alocacao_set.all()
+            )
+    event_id = _uuid.uuid5(_uuid.NAMESPACE_DNS, f"pfe-encontro-{encontro.id}").hex
+    join_url, _ = criar_reuniao_meet(
+        subject, encontro.startDate, end_dt,
+        recipient_list=recipient_list, event_id=event_id,
+    )
+    if not join_url:
+        return False
+    encontro.link = join_url
+    encontro.save(update_fields=["link"])
+    return True
+
+
 def _google_banca_event_id(banca):
     # Event ID do Google deve usar caracteres compatíveis com base32hex.
     return _uuid.uuid5(_uuid.NAMESPACE_DNS, f"pfe-banca-{banca.id}").hex
 
 
-def _sync_banca_google_calendar(banca, subject, recipient_list, excluida=False, organizer_email=None, organizer_name=None):
+def _sync_banca_google_calendar(banca, subject, recipient_list, excluida=False, organizer_email=None, organizer_name=None,
+                                gerar_meet=False):
     if not banca or not banca.id:
-        return None
-
-    calendar_service, _ = _google_calendar_service()
-    if not calendar_service:
         return None
 
     event_id = _google_banca_event_id(banca)
 
     try:
+        calendar_service, creds = _google_calendar_service()
+        if not calendar_service:
+            return None
+
         if excluida:
             try:
                 calendar_service.events().patch(
@@ -297,29 +352,67 @@ def _sync_banca_google_calendar(banca, subject, recipient_list, excluida=False, 
             "end": {"dateTime": end_dt.isoformat(), "timeZone": tz_name},
             "location": location,
             "attendees": attendees,
-            "source": {"title": "Capstone PFE", "url": link_projeto},
         }
+        if link_projeto:
+            event_payload["source"] = {"title": "Capstone PFE", "url": link_projeto}
 
         try:
-            calendar_service.events().update(
+            existente = calendar_service.events().get(
+                calendarId=settings.GOOGLE_CALENDAR_ID, eventId=event_id,
+            ).execute()
+        except HttpError as exc:
+            if getattr(exc, "resp", None) and exc.resp.status == 404:
+                existente = {}
+            else:
+                raise
+        conferencia = existente.get("conferenceData") or {}
+        entry_points = conferencia.get("entryPoints") or []
+        join_url = next((ep.get("uri") for ep in entry_points if ep.get("entryPointType") == "video"), None)
+        if gerar_meet:
+            status = (conferencia.get("createRequest") or {}).get("status", {}).get("statusCode")
+            if not join_url and status != "pending":
+                event_payload["conferenceData"] = {
+                    "createRequest": {
+                        "requestId": str(_uuid.uuid4()),
+                        "conferenceSolutionKey": {"type": "hangoutsMeet"},
+                    }
+                }
+        elif join_url and join_url != banca.link:
+            event_payload["conferenceData"] = None
+
+        try:
+            evento = calendar_service.events().patch(
                 calendarId=settings.GOOGLE_CALENDAR_ID,
                 eventId=event_id,
                 body=event_payload,
                 sendUpdates="none",
+                conferenceDataVersion=1,
             ).execute()
             logger.info("Evento de banca atualizado no Google Calendar: banca_id=%s, event_id=%s", banca.id, event_id)
         except HttpError as exc:
             if getattr(exc, "resp", None) and exc.resp.status == 404:
                 event_payload["id"] = event_id
-                calendar_service.events().insert(
+                evento = calendar_service.events().insert(
                     calendarId=settings.GOOGLE_CALENDAR_ID,
                     body=event_payload,
                     sendUpdates="none",
+                    conferenceDataVersion=1,
                 ).execute()
                 logger.info("Evento de banca criado no Google Calendar: banca_id=%s, event_id=%s", banca.id, event_id)
             else:
                 raise
 
+        if gerar_meet:
+            entry_points = (evento.get("conferenceData") or {}).get("entryPoints") or []
+            join_url = next((ep.get("uri") for ep in entry_points if ep.get("entryPointType") == "video"), None) or join_url
+            if not join_url:
+                logger.error("Google não retornou o link do Meet para a banca %s.", banca.id)
+                return None
+            try:
+                configurar_meet_como_aberto(creds, join_url)
+            except Exception:
+                logger.exception("Meet criado, mas não foi possível configurar acesso OPEN: %s", join_url)
+            return join_url
         return event_id
     except Exception:
         logger.exception("Falha ao sincronizar banca no Google Calendar: banca_id=%s", banca.id)
@@ -732,6 +825,9 @@ def editar_banca(banca, request):
 
     if "tipo" not in request.POST or request.POST["tipo"] == "":
         return "Tipo de banca não informado!", None, atualizacao
+
+    if "gerar_meet" in request.POST and request.POST.get("link", "").strip():
+        return "Para gerar um Google Meet, apague primeiro o link informado.", None, atualizacao
     
     if not request.user.eh_admin:  # Caso não Administrador
         # Verifica se a banca não intersecta com outras bancas
@@ -1291,7 +1387,7 @@ def ver_pendencias_professor(user, ano, semestre):
 
 
 
-def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False, bloquear_interseccao=True, request=None, atualizacao=None):
+def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False, bloquear_interseccao=True, request=None, atualizacao=None, gerar_meet=False):
 
     subject = "Capstone | Banca - " + banca.tipo_evento.nome + " "
     if excluida:
@@ -1333,6 +1429,29 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
     else:
         link = None
 
+    organizer_email = None
+    organizer_name = None
+    if projeto and projeto.orientador and projeto.orientador.user and projeto.orientador.user.email:
+        organizer_email = projeto.orientador.user.email
+        organizer_name = projeto.orientador.user.get_full_name()
+
+    if gerar_meet and not excluida:
+        join_url = _sync_banca_google_calendar(
+            banca, subject, recipient_list, organizer_email=organizer_email,
+            organizer_name=organizer_name, gerar_meet=True,
+        )
+        if not join_url:
+            return "A banca foi salva, mas não foi possível gerar o Google Meet. Nenhum convite foi enviado; edite a banca e tente novamente."
+        banca.link = join_url
+        banca.save(update_fields=["link"])
+        if atualizacao is not None and "Link" not in atualizacao:
+            atualizacao.append("Link")
+        if not _sync_banca_google_calendar(
+            banca, subject, recipient_list, organizer_email=organizer_email,
+            organizer_name=organizer_name,
+        ):
+            return "A banca e o link do Google Meet foram salvos, mas não foi possível atualizar o evento no calendário. Nenhum convite foi enviado."
+
     context_carta = {
         "banca": banca,
         "atualizada": atualizada,
@@ -1353,11 +1472,7 @@ def mensagem_edicao_banca(banca, atualizada=False, excluida=False, enviar=False,
 
     if enviar:
         reply_to = None
-        organizer_email = None
-        organizer_name = None
-        if projeto and projeto.orientador and projeto.orientador.user and projeto.orientador.user.email:
-            organizer_email = projeto.orientador.user.email
-            organizer_name = projeto.orientador.user.get_full_name()
+        if organizer_email:
             reply_to = [organizer_email]
 
         calendar_invite = _calendar_invite_banca(
@@ -1438,12 +1553,8 @@ def mensagem_convite_encontro(encontro, atualizada=False, excluida=False, enviar
             reply_to = [organizer_email]
 
         if not excluida and not encontro.link:
-            end_ref = encontro.endDate or (encontro.startDate + datetime.timedelta(hours=1) if encontro.startDate else None)  # define data de término como 1 hora após início se não houver fim definido
-            if encontro.startDate and end_ref:
-                join_url, _ = criar_reuniao_meet(subject, encontro.startDate, end_ref, recipient_list=recipient_list)
-                if join_url:
-                    encontro.link = join_url
-                    encontro.save(update_fields=["link"])
+            if not gerar_meet_encontro(encontro, subject=subject, recipient_list=recipient_list):
+                return "Não foi possível gerar o Google Meet para a mentoria; nenhum convite foi enviado."
 
         context_carta = {
             "encontro": encontro,

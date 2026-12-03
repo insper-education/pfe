@@ -14,6 +14,7 @@ class DinamicasForm(forms.Form):
     vezes = forms.IntegerField(min_value=1, initial=1, required=False)
     intervalo = forms.IntegerField(min_value=0, initial=0, required=False)  # minutos
     local = forms.CharField(max_length=255, required=False)
+    link = forms.CharField(max_length=512, required=False)
     tematica = forms.IntegerField(required=False)
     projeto = forms.IntegerField(required=False)
     facilitador = forms.IntegerField(required=False)

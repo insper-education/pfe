@@ -157,15 +157,25 @@
           </label>
         </div>
 
-        <div class="form-group mt-2">
-          <label for="link">
-            {% lng "Vídeo-conferência" "Video-conference" %}:
-            <input id="link" name="link" type="text" size="56" style="width: 100%;" maxlength="{% max_length Encontro 'link' %}"
+        <div class="form-group mt-2" style="display: flex; align-items: center; gap: 0.35rem;">
+          <label for="link" style="flex: 0 0 8.7em;">{% lng "Vídeo-conferência:" "Video-conference:" %}</label>
+          <input id="link" name="link" type="text" size="56" style="flex: 1 1 0; min-width: 0;" maxlength="{% max_length Encontro 'link' %}" class="troca_lingua"
+            placeholder="" data-pt="somente se necessário" data-en="only if necessary"
             {% if encontro and encontro.link %}
               value="{{encontro.link}}"
             {% endif %} 
-            />
-          </label>
+          />
+          <span class="text-muted troca_lingua_title" style="flex: 0 0 auto; white-space: nowrap; font-size: 0.8em;"
+            title="{% if todas %}Deixe o campo vazio; links existentes serão preservados.{% else %}Para gerar o link, deixe o campo vazio.{% endif %}"
+            data-title_pt="{% if todas %}Deixe o campo vazio; links existentes serão preservados.{% else %}Para gerar o link, deixe o campo vazio.{% endif %}"
+            data-title_en="{% if todas %}Leave the field empty; existing links are preserved.{% else %}To generate the link, leave the field empty.{% endif %}">
+            <input id="gerar_meet" name="gerar_meet" type="checkbox" value="sim" aria-describedby="gerar_meet_ajuda" checked>
+            <label for="gerar_meet">{% lng "Gerar Meet" "Create Meet" %}</label>
+            <span id="gerar_meet_ajuda" class="sr-only">
+              {% if todas %}{% lng "Deixe o campo vazio; links existentes serão preservados." "Leave the field empty; existing links are preserved." %}
+              {% else %}{% lng "Para gerar o link, deixe o campo vazio." "To generate the link, leave the field empty." %}{% endif %}
+            </span>
+          </span>
         </div>
 
         <div class="form-group mt-2">
@@ -342,6 +352,7 @@
   });
 
   var operacao = "agendar";
+  var envio_em_andamento = false;
 
   function carrega_pagina() {}
   window.onload = carrega_pagina;
@@ -355,6 +366,9 @@
   
   $("form#dinamicasform").submit(function(e){
     e.preventDefault();
+    if (envio_em_andamento) {
+      return false;
+    }
 
     {% if not todas %}
       if($("#inicio").val() == $("#fim").val()) {
@@ -379,6 +393,8 @@
 
     // Adiciona o tipo de operação
     formData.append(operacao, "true");
+    envio_em_andamento = true;
+    form.find("button[type='submit']").prop("disabled", true);
     
     {% include "load_content.html" %}
 
@@ -393,11 +409,18 @@
           $("#submit").hide();
           $("#excluir").hide();
           $("#popup").modal("hide");
+          if (response.error) {
+            alert(response.error);
+          }
           {% comment %} location.reload();          {% endcomment %}
           loadContent( "#atualizar", "{{ root_page_url }}", "#atualizar" );
         } else {
           alert(response.mensagem);
         }
+      },
+      complete: function() {
+        envio_em_andamento = false;
+        form.find("button[type='submit']").prop("disabled", false);
       },
       {% include "ajax_error_function.js" %}
     });

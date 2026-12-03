@@ -33,7 +33,7 @@ from ratelimit.decorators import ratelimit
 from .support import coleta_membros_banca, editar_banca, mensagem_orientador
 from .support import recupera_orientadores_por_semestre, get_edicoes_orientador
 from .support import recupera_coorientadores_por_semestre, bloqueia_avaliacao
-from .support import move_avaliacoes, ver_pendencias_professor, mensagem_edicao_banca, mensagem_convite_encontro
+from .support import move_avaliacoes, ver_pendencias_professor, mensagem_edicao_banca, mensagem_convite_encontro, gerar_meet_encontro
 from .support3 import resultado_projetos_intern, puxa_encontros, puxa_bancas, calculate_allocation_statistics
 
 from academica.models import Exame, Composicao, Peso
@@ -1604,9 +1604,16 @@ def bancas_criar(request, data=None):
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST":
         mensagem, banca, _ = editar_banca(None, request)
         atualizado = mensagem is None
+        error = None
         if atualizado:
-            mensagem_edicao_banca(banca, enviar=("enviar_mensagem" in request.POST), bloquear_interseccao=not request.user.eh_admin, request=request)
-        return JsonResponse({"atualizado": atualizado, "mensagem": mensagem})
+            error = mensagem_edicao_banca(
+                banca, enviar=("enviar_mensagem" in request.POST),
+                bloquear_interseccao=not request.user.eh_admin, request=request,
+                gerar_meet="gerar_meet" in request.POST,
+            )
+        if isinstance(error, dict):
+            error = "Não foi possível enviar o convite. Verifique os registros do servidor."
+        return JsonResponse({"atualizado": atualizado, "mensagem": mensagem, "error": error})
 
     context = _get_bancas_context(request, data=data)
     return render(request, "professores/bancas_view.html", context)
@@ -1637,6 +1644,10 @@ def bancas_editar(request, primarykey=None):
     banca = get_object_or_404(Banca, pk=primarykey)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST":
+        if ("gerar_meet" in request.POST and not request.user.eh_admin
+                and (not banca.projeto or not banca.projeto.orientador
+                     or banca.projeto.orientador.user != request.user)):
+            return JsonResponse({"atualizado": False, "mensagem": "Você não tem permissão para gerar o link desta banca."}, status=403)
         atualizado = True
         mensagem = ""
         error = None
@@ -1647,7 +1658,7 @@ def bancas_editar(request, primarykey=None):
         if "atualizar" in request.POST:
             mensagem, _, atualizacao = editar_banca(banca, request)
             if mensagem is None:
-                error = mensagem_edicao_banca(banca, atualizada=atualizado, enviar=enviar_mensagem, bloquear_interseccao=not request.user.eh_admin, request=request, atualizacao=atualizacao)
+                error = mensagem_edicao_banca(banca, atualizada=atualizado, enviar=enviar_mensagem, bloquear_interseccao=not request.user.eh_admin, request=request, atualizacao=atualizacao, gerar_meet="gerar_meet" in request.POST)
             else:
                 atualizado = False
         elif excluido:
@@ -1666,6 +1677,8 @@ def bancas_editar(request, primarykey=None):
             else:
                 confirmacao = {"pt": "Banca atualizada com sucesso!", "en": "Examination board updated successfully!"}
 
+        if isinstance(error, dict):
+            error = "Não foi possível enviar o convite. Verifique os registros do servidor."
         return JsonResponse({"atualizado": atualizado, "error": error, "mensagem": mensagem, "confirmacao": confirmacao})
     
     context = _get_bancas_context(request, banca=banca)
@@ -2410,14 +2423,17 @@ def dinamicas_criar(request, data=None):
 
         mensagem = ""
         if "criar" in request.POST:
+            gerar_meet = "gerar_meet" in request.POST
+            if gerar_meet and request.POST.get("link", "").strip():
+                return JsonResponse({"atualizado": False, "mensagem": "Para gerar um Google Meet, apague primeiro o link informado."})
             form = DinamicasForm(request.POST)
             if not form.is_valid():
                 return HttpResponse("Erro com dados do formulário: " + str(form.errors), status=400)
 
             inicio = form.cleaned_data["inicio"]
             fim = form.cleaned_data["fim"]
-            vezes = form.cleaned_data.get("vezes", 1)
-            intervalo = form.cleaned_data.get("intervalo", 0)
+            vezes = form.cleaned_data.get("vezes") or 1
+            intervalo = form.cleaned_data.get("intervalo") or 0
             local = form.cleaned_data.get("local")
             link = form.cleaned_data.get("link")
             tematica = form.cleaned_data.get("tematica")
@@ -2427,6 +2443,7 @@ def dinamicas_criar(request, data=None):
             diferenca = fim - inicio
             current_start = inicio
             current_end = fim
+            falhas_meet = []
 
             for _ in range(vezes):
                 encontro = Encontro(startDate=current_start, endDate=current_end)
@@ -2443,11 +2460,14 @@ def dinamicas_criar(request, data=None):
                     encontro.facilitador = facilitador
                 
                 encontro.save()
+                meet_ok = not gerar_meet or gerar_meet_encontro(encontro)
+                if not meet_ok:
+                    falhas_meet.append(str(encontro.id))
 
                 current_start += diferenca + datetime.timedelta(minutes=intervalo)
                 current_end += diferenca + datetime.timedelta(minutes=intervalo)
 
-                if "enviar_mensagem" in request.POST:
+                if "enviar_mensagem" in request.POST and meet_ok:
                     if encontro.projeto:
                         subject = "Capstone | Dinâmica agendada"
                         recipient_list = []
@@ -2468,6 +2488,10 @@ def dinamicas_criar(request, data=None):
         context = {
             "atualizado": True,
             "mensagem": mensagem,
+            "error": (
+                "As mentorias foram salvas, mas não foi possível gerar o Meet para os IDs: "
+                + ", ".join(falhas_meet) + ". Nenhuma mensagem foi enviada para essas mentorias."
+            ) if "criar" in request.POST and falhas_meet else None,
         }
         return JsonResponse(context)
 
@@ -2511,6 +2535,9 @@ def dinamicas_editar(request, primarykey=None):
     configuracao = get_object_or_404(Configuracao)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST": # Ajax check
+        gerar_meet = "gerar_meet" in request.POST and "atualizar" in request.POST
+        if gerar_meet and request.POST.get("link", "").strip():
+            return JsonResponse({"atualizado": False, "mensagem": "Para gerar um Google Meet, apague primeiro o link informado."})
         encontro.bloqueado = False  # Desbloqueia o encontro
         encontro.save()
 
@@ -2533,9 +2560,10 @@ def dinamicas_editar(request, primarykey=None):
             encontro.projeto = form.cleaned_data.get("projeto")
             encontro.facilitador = form.cleaned_data.get("facilitador")
             encontro.save()
+            meet_ok = not gerar_meet or gerar_meet_encontro(encontro)
 
             # Notifica sobre cancelamento se mudou projeto/facilitador
-            if "enviar_mensagem" in request.POST:
+            if "enviar_mensagem" in request.POST and meet_ok:
                 if projeto_antigo and projeto_antigo != encontro.projeto:
                     subject = "Capstone | Dinâmica cancelada"
                     recipient_list = []
@@ -2577,7 +2605,10 @@ def dinamicas_editar(request, primarykey=None):
             encontro.delete()
             mensagem = "Mentoria excluída!"
 
-        return JsonResponse({"atualizado": True, "mensagem": mensagem})
+        error = None
+        if "atualizar" in request.POST and not meet_ok:
+            error = "A mentoria foi salva, mas não foi possível gerar o Google Meet. Nenhuma mensagem foi enviada; edite a mentoria e tente novamente."
+        return JsonResponse({"atualizado": True, "mensagem": mensagem, "error": error})
     
     else:  # Não é POST (e GET)
         encontro.bloqueado = True  # Bloqueia para evitar edição concorrente
@@ -2605,17 +2636,34 @@ def dinamicas_editar_edicao(request, edicao):
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST": # Ajax check
 
-        encontros = puxa_encontros(edicao)
+        if "desbloquear" in request.POST:
+            return JsonResponse({"atualizado": True})
+        gerar_meet = "gerar_meet" in request.POST
+        if gerar_meet and request.POST.get("link", "").strip():
+            return JsonResponse({"atualizado": False, "mensagem": "Para gerar um Google Meet, apague primeiro o link informado."})
+        tematica_id = request.POST.get("tematica")
+        tematica = get_object_or_404(TematicaEncontro, id=tematica_id) if tematica_id else None
+        encontros = puxa_encontros(edicao)["encontros"]
+        falhas_meet = []
         for encontro in encontros:
             encontro.location = request.POST.get("local", "")
-            encontro.link = request.POST.get("link", "")
-            encontro.tematica = request.POST.get("tematica")
+            if not gerar_meet:
+                encontro.link = request.POST.get("link", "")
+            encontro.tematica = tematica
             facilitador_id = request.POST.get("facilitador")
             if facilitador_id:
                 encontro.facilitador = get_object_or_404(PFEUser, id=facilitador_id) if facilitador_id != '0' else None
             encontro.save()
+            if gerar_meet and not gerar_meet_encontro(encontro):
+                falhas_meet.append(str(encontro.id))
 
-        context = {"atualizado": True,}
+        context = {
+            "atualizado": True,
+            "error": (
+                "As mentorias foram salvas, mas não foi possível gerar o Meet para os IDs: "
+                + ", ".join(falhas_meet) + ". Edite essas mentorias e tente novamente."
+            ) if falhas_meet else None,
+        }
         return JsonResponse(context)
     
     context = {

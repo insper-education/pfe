@@ -493,15 +493,23 @@
         </script>
       {% endif %}
 
-      <div class="mb-2">
-        <label for="link" style="display: inline-block; width: 8.7em;">{% lng "Vídeo-conferência:" "Video-conference:" %}</label>
-        <input id="link" name="link" type="text" size="66" maxlength="{% max_length Banca "link" %}" class="troca_lingua"
+      <div class="mb-2" style="display: flex; align-items: center; gap: 0.35rem;">
+        <label for="link" style="flex: 0 0 8.7em;">{% lng "Vídeo-conferência:" "Video-conference:" %}</label>
+        <input id="link" name="link" type="text" size="66" maxlength="{% max_length Banca "link" %}" class="troca_lingua" style="flex: 1 1 0; min-width: 0;"
         {% if banca and banca.projeto.orientador.user != request.user and request.user.tipo_de_usuario != 4 %}disabled{% endif %}
         placeholder="" data-pt="somente se necessário" data-en="only if necessary"
         {% if banca and banca.link %}
           value="{{banca.link}}"
         {% endif %} 
         />
+        <span class="text-muted troca_lingua_title" style="flex: 0 0 auto; white-space: nowrap; font-size: 0.8em;"
+          title="Para gerar o link, deixe o campo vazio."
+          data-title_pt="Para gerar o link, deixe o campo vazio." data-title_en="To generate the link, leave the field empty.">
+          <input id="gerar_meet" name="gerar_meet" type="checkbox" value="sim" aria-describedby="gerar_meet_ajuda"
+            {% if banca and banca.projeto.orientador.user != request.user and request.user.tipo_de_usuario != 4 %}disabled{% endif %}>
+          <label for="gerar_meet">{% lng "Gerar Meet" "Create Meet" %}</label>
+          <span id="gerar_meet_ajuda" class="sr-only">{% lng "Para gerar o link, deixe o campo vazio." "To generate the link, leave the field empty." %}</span>
+        </span>
       </div>
 
       <div class="mb-2">
@@ -627,7 +635,6 @@
   var operacao = "agendar";
   var botao_anterior = "BI"; // só para ir para o lugar certo de primeira
   var envio_em_andamento = false;
-  var timeout_envio = null;
   var sequencia_membros = {};
 
   function verifica_certo() {
@@ -775,6 +782,12 @@
         $("#projeto").prop("required",true);
         $("#alocacao").prop("required",false);
       {% endif %}
+    }
+
+    if (tipo == "F" && !$("#link").val()) {
+      $("#gerar_meet").prop("checked", true);
+    } else {
+      $("#gerar_meet").prop("checked", false);
     }
 
     sel_pt = "-- selecione membro da banca --";
@@ -926,10 +939,6 @@
 
     envio_em_andamento = true;
     $submitButtons.prop("disabled", true);
-    timeout_envio = setTimeout(function() {
-      envio_em_andamento = false;
-      $submitButtons.prop("disabled", false);
-    }, 20000);
     
     $.ajaxSetup({
       headers: { "X-CSRFToken": "{{csrf_token}}" }
@@ -953,7 +962,9 @@
           $("#submit").hide();
           $("#excluir").hide();
           $("#popup").modal("hide");
-          if (response.confirmacao) {
+          if (response.error) {
+            alert(response.error);
+          } else if (response.confirmacao) {
             mostrarAvisoSucesso(response.confirmacao.pt, response.confirmacao.en);
           }
           loadContent( "#atualizar", "{{ root_page_url }}", "#atualizar" );
@@ -962,7 +973,6 @@
         }
       },
       complete: function() {
-        clearTimeout(timeout_envio);
         envio_em_andamento = false;
         $submitButtons.prop("disabled", false);
       },
