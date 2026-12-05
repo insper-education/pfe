@@ -41,9 +41,14 @@ def dif_diashoras_hoje(value):
 @register.filter
 def diff_days(value, data):
     """Calcula a diferença entre duas datas em dias."""
-    if value:
-        diferenca = (value.date() - data).days
-        return int(diferenca)
+    if value and data:
+        valor_referencia = value.date() if isinstance(value, datetime.datetime) else value
+        data_referencia = data.date() if isinstance(data, datetime.datetime) else data
+
+        if isinstance(valor_referencia, datetime.date) and isinstance(data_referencia, datetime.date):
+            diferenca = (valor_referencia - data_referencia).days
+            return int(diferenca)
+
     return 0  # Se a data for nula, retorna 0
 
 @register.filter
