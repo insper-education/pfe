@@ -1,0 +1,707 @@
+{% extends "base.html" %}
+{% comment %}
+  Desenvolvido para o Projeto Final de Engenharia
+  Autor: Luciano Pereira Soares <lpsoares@insper.edu.br>
+  Data: 6 de Dezembro de 2026
+{% endcomment %}
+
+{% load static %}
+{% load linguas %}
+{% load l10n %}
+
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/div_arrend.css' %}">
+  <style>
+    .painel-avaliacao { max-width: 1150px; }
+    #container_edicao { margin-bottom: 10px; }
+
+    .resumo-nota {
+      background: #eef6ff;
+      border: 1px solid #d7e4f6;
+      border-radius: 6px;
+      padding: 5px 9px;
+      margin-bottom: 10px;
+      color: #223b59;
+      font-size: 0.9em;
+    }
+
+    .cartao-projeto {
+      background: #ffffff;
+      border: 1px solid #dbe1ea;
+      border-radius: 8px;
+      box-shadow: 0 1px 5px rgba(31, 45, 61, 0.05);
+      margin-bottom: 10px;
+      padding: 8px 10px;
+    }
+
+    .cartao-projeto:hover {
+      border-color: #c3ceda;
+    }
+
+    .titulo-projeto {
+      margin-bottom: 2px;
+      color: #243244;
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+
+    .titulo-projeto a {
+      color: #23384b;
+      text-decoration: none;
+    }
+
+    .titulo-projeto a:hover {
+      color: #0e4a77;
+      text-decoration: underline;
+    }
+
+    .meta-projeto {
+      font-size: 0.86em;
+      color: #44566c;
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+
+    .alunos-titulo {
+      margin-top: 5px;
+      margin-bottom: 4px;
+      font-size: 0.82em;
+      font-weight: 600;
+      color: #264766;
+      letter-spacing: 0.02em;
+    }
+
+    .membros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .membro-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #b9d1ea;
+      background: linear-gradient(135deg, #f3f9ff, #eaf3ff);
+      font-size: 0.84em;
+      box-shadow: 0 1px 2px rgba(38, 71, 102, 0.08);
+    }
+
+    .membro-chip a {
+      color: #214766;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .membro-chip a:hover {
+      text-decoration: underline;
+    }
+
+    .bloco-secao {
+      border: 1px solid #dfe7f1;
+      border-radius: 7px;
+      padding: 6px 8px;
+      margin-top: 8px;
+      box-shadow: 0 1px 3px rgba(34, 52, 68, 0.06);
+    }
+
+    .bloco-secao.aulas {
+      background: #f5f9ff;
+      border-color: #b7cdea;
+    }
+
+    .bloco-secao.mentorias {
+      background: #f3fbf7;
+      border-color: #abd9be;
+    }
+
+    .bloco-secao.midias {
+      background: #fff9f0;
+      border-color: #e8c89a;
+    }
+
+    .bloco-secao-titulo {
+      margin-bottom: 4px;
+      font-size: 0.87em;
+      font-weight: 700;
+      color: #243b52;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .entrega-item {
+      border: 1px solid #e4e9f1;
+      border-radius: 6px;
+      background: #fbfcfe;
+      padding: 5px 8px;
+      margin-bottom: 5px;
+    }
+
+    .entrega-item b {
+      color: #263746;
+      font-size: 0.9em;
+    }
+
+    .docs-lista {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mentorias-lista {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mentoria-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #d5e0eb;
+      border-radius: 999px;
+      background: #f7fafc;
+      padding: 2px 8px;
+      font-size: 0.79em;
+      color: #35516e;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .mentoria-chip:hover {
+      border-color: #b7c8da;
+      color: #1f466b;
+      text-decoration: none;
+    }
+
+    .doc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #d8e1eb;
+      border-radius: 999px;
+      background: #fff;
+      padding: 2px 7px;
+      font-size: 0.8em;
+      color: #36506b;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .doc-chip:hover {
+      border-color: #b7c8da;
+      text-decoration: none;
+      color: #1f466b;
+    }
+
+    .acesso-rapido {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .acesso-rapido-titulo {
+      font-size: 0.8em;
+      color: #4a5f75;
+      margin-right: 2px;
+    }
+
+    .acesso-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #e1c18f;
+      border-radius: 999px;
+      background: #fff6e8;
+      padding: 2px 8px;
+      font-size: 0.79em;
+      color: #6f4a13;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .acesso-chip:hover {
+      border-color: #ca9a55;
+      text-decoration: none;
+      color: #5e3b09;
+    }
+
+    .bloco-avaliacao {
+      margin-top: 10px;
+      border: 2px solid #9db8d9;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef5ff 100%);
+      box-shadow: 0 2px 6px rgba(37, 61, 88, 0.1);
+      padding: 8px 10px 10px;
+    }
+
+    .nota-bloco {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nota-textos b {
+      color: #1d3650;
+      font-size: 1.03em;
+    }
+
+    .nota-input-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      min-width: 122px;
+    }
+
+    .nota-input-wrap label {
+      margin: 0;
+      font-size: 0.74em;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #2f567d;
+    }
+
+    .nota-input {
+      width: 112px;
+      max-width: 100%;
+      text-align: center;
+      font-size: 1.12em;
+      font-weight: 700;
+      border: 2px solid #7ea8d4;
+      background: #ffffff;
+      color: #16344f;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .nota-input:focus {
+      border-color: #3f78b2;
+      box-shadow: 0 0 0 0.2rem rgba(63, 120, 178, 0.18);
+    }
+
+    .obs-input {
+      margin-top: 8px;
+      min-height: 64px;
+      font-size: 0.9em;
+      border: 1px solid #b9cee4;
+      background: #ffffff;
+    }
+
+    .obs-input:focus {
+      border-color: #6d99c8;
+      box-shadow: 0 0 0 0.2rem rgba(109, 153, 200, 0.17);
+    }
+
+    .ultima-atualizacao {
+      font-size: 0.78em;
+      color: #5b6776;
+    }
+
+    .status-salvamento {
+      font-size: 0.8em;
+      min-width: 78px;
+      text-align: right;
+      color: #5b6776;
+      margin-top: 6px;
+    }
+
+    .status-salvamento.salvando { color: #9a6a0a; }
+    .status-salvamento.sucesso { color: #1f7a3d; }
+    .status-salvamento.erro { color: #a63c3c; }
+
+    .nota-input-invalida {
+      border-color: #c62828 !important;
+      box-shadow: 0 0 0 0.22rem rgba(198, 40, 40, 0.22) !important;
+      background: #fff7f7 !important;
+      color: #8b1d1d !important;
+    }
+
+    .aviso-erro-nota {
+      margin-top: 8px;
+      margin-bottom: 4px;
+      padding: 8px 10px;
+      border: 1px solid #d64545;
+      border-left: 5px solid #c62828;
+      border-radius: 6px;
+      background: #fff1f1;
+      color: #8b1d1d;
+      font-size: 0.88em;
+      font-weight: 600;
+      display: none;
+    }
+
+    .aviso-erro-nota.visivel {
+      display: block;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="painel-avaliacao">
+    {% include "edicoes.html" %}
+
+    {% for erro in erros %}
+      <div class="alert alert-danger py-2 mb-2" role="alert">{{erro}}</div>
+    {% endfor %}
+
+    {% if composicao_coord and composicao_coord.exame %}
+      <div class="resumo-nota">
+        <b>{% lng "Avaliação ativa" "Active evaluation" %}:</b>
+        {% lng composicao_coord.exame.titulo composicao_coord.exame.titulo_en %}
+        | <b>{% lng "Peso aplicado" "Applied weight" %}:</b> {{peso_padrao}}%
+        | <b>{% lng "Nota" "Grade" %}:</b> 0.00 a 10.00
+      </div>
+    {% else %}
+      <div class="alert alert-warning" role="alert">
+        {% lng "Não há composição de avaliação da coordenação configurada para esta edição. As notas não podem ser salvas até essa configuração existir." "There is no coordination assessment composition configured for this edition. Grades cannot be saved until this configuration exists." %}
+      </div>
+    {% endif %}
+
+    <input type="hidden" id="edicao_atual" value="{{edicao}}">
+
+    <div id="atualizar">
+      {% for item in avaliacoes %}
+        <div class="cartao-projeto">
+          <div class="titulo-projeto">
+            <a href="{% url 'projeto_infos' item.projeto.id %}" target="_blank" rel="noopener noreferrer">{{item.projeto.get_titulo_org}}</a>
+          </div>
+
+          <div class="meta-projeto">
+            <b>{% lng "Orientador" "Advisor" %}:</b>
+            {% if item.projeto.orientador %}{{item.projeto.orientador}}{% else %}{% lng "não definido" "not defined" %}{% endif %}
+
+            <div class="alunos-titulo">{% lng "Alunos do grupo" "Group students" %}</div>
+            <div class="membros">
+              {% for alocacao in item.membros %}
+                <span class="membro-chip">
+                  <a href="{% url 'estudante_detail' alocacao.aluno.id %}" target="_blank" rel="noopener noreferrer">{{alocacao.aluno.user.get_full_name}}</a>
+                </span>
+              {% empty %}
+                <span class="membro-chip">{% lng "sem alocações" "no allocations" %}</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="bloco-secao aulas">
+            <div class="bloco-secao-titulo">{% lng "Aulas e entregas" "Classes and submissions" %}</div>
+            {% for entrega in item.entregas %}
+              <div class="entrega-item">
+                <b>
+                  {% if entrega.evento and entrega.evento.tipo_evento %}
+                    {{entrega.evento.tipo_evento.nome}}
+                  {% else %}
+                    {% lng "Atividade de Aula" "Class activity" %}
+                  {% endif %}
+                </b>
+
+                {% if entrega.evento and entrega.evento.endDate %}
+                  <span> | {% lng "prazo" "deadline" %}: {{entrega.evento.endDate|date:"d/m/Y"}}</span>
+                {% endif %}
+
+                {% if entrega.documentos %}
+                  <div class="docs-lista">
+                    {% for documento in entrega.documentos %}
+                      {% if documento.documento %}
+                        <a class="doc-chip" href="{{request.scheme}}://{{request.get_host}}{{documento.documento.url}}" target="_blank" rel="noopener noreferrer">
+                          <span>{% lng "documento" "document" %}</span>
+                          {% if documento.data %}<span>{{documento.data|date:"d/m H:i"}}</span>{% endif %}
+                        </a>
+                      {% endif %}
+                      {% if documento.link %}
+                        <a class="doc-chip" href="{{documento.link}}" target="_blank" rel="noopener noreferrer">
+                          <span>link</span>
+                          {% if documento.data %}<span>{{documento.data|date:"d/m H:i"}}</span>{% endif %}
+                        </a>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% elif entrega.link_ativ %}
+                  <div style="margin-top: 4px;">
+                    <a class="doc-chip" href="{{entrega.link_ativ}}" target="_blank" rel="noopener noreferrer">{{entrega.link_ativ}}</a>
+                  </div>
+                {% else %}
+                  <div class="text-muted" style="margin-top: 4px;">{% lng "Sem entrega registrada." "No submission registered." %}</div>
+                {% endif %}
+              </div>
+            {% empty %}
+              <div class="entrega-item">
+                {% lng "Nenhuma atividade de aula configurada para este projeto nesta edição." "No class activity configured for this project in this edition." %}
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="bloco-secao mentorias">
+            <div class="bloco-secao-titulo">{% lng "Mentorias" "Mentorships" %}</div>
+            {% if item.mentorias %}
+              <div class="mentorias-lista">
+                {% for mentoria in item.mentorias %}
+                  <a class="mentoria-chip" href="{% url 'encontro_feedback' mentoria.id %}" target="_blank" rel="noopener noreferrer">
+                    <span>{{mentoria.startDate|date:"d/m H:i"}}</span>
+                    {% if mentoria.tematica %}<span>- {{mentoria.tematica.nome}}</span>{% endif %}
+                    {% if mentoria.facilitador %}<span>- {{mentoria.facilitador.get_full_name}}</span>{% endif %}
+                  </a>
+                {% endfor %}
+                <a class="mentoria-chip" href="{% url 'projeto_infos' item.projeto.id %}#mentorias" target="_blank" rel="noopener noreferrer">
+                  {% lng "ver trilha completa" "view full timeline" %}
+                </a>
+              </div>
+            {% else %}
+              <div class="text-muted" style="margin-top: 3px;">{% lng "Nenhuma mentoria registrada." "No mentorship registered." %}</div>
+            {% endif %}
+          </div>
+
+          <div class="bloco-secao midias">
+            <div class="bloco-secao-titulo">{% lng "Materiais Finais (Vídeo e Banner)" "Final Materials (Video and Banner)" %}</div>
+            <div class="acesso-rapido">
+              <span class="acesso-rapido-titulo">{% lng "Abrir direto" "Open directly" %}:</span>
+
+              {% if item.entrega_video %}
+                {% for doc_video in item.entrega_video %}
+                  {% if doc_video.documento %}
+                    <a class="acesso-chip" href="{{request.scheme}}://{{request.get_host}}{{doc_video.documento.url}}" target="_blank" rel="noopener noreferrer">
+                      {% lng "Vídeo" "Video" %}
+                      {% if doc_video.data %}<span>{{doc_video.data|date:"d/m H:i"}}</span>{% endif %}
+                    </a>
+                  {% elif doc_video.link %}
+                    <a class="acesso-chip" href="{{doc_video.link}}" target="_blank" rel="noopener noreferrer">
+                      {% lng "Vídeo" "Video" %}
+                      {% if doc_video.data %}<span>{{doc_video.data|date:"d/m H:i"}}</span>{% endif %}
+                    </a>
+                  {% else %}
+                    <a class="acesso-chip" href="{{doc_video}}" target="_blank" rel="noopener noreferrer">{% lng "Vídeo" "Video" %}</a>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+
+              {% if item.entrega_banner %}
+                {% for doc_banner in item.entrega_banner %}
+                  {% if doc_banner.documento %}
+                    <a class="acesso-chip" href="{{request.scheme}}://{{request.get_host}}{{doc_banner.documento.url}}" target="_blank" rel="noopener noreferrer">
+                      {% lng "Banner" "Banner" %}
+                      {% if doc_banner.data %}<span>{{doc_banner.data|date:"d/m H:i"}}</span>{% endif %}
+                    </a>
+                  {% elif doc_banner.link %}
+                    <a class="acesso-chip" href="{{doc_banner.link}}" target="_blank" rel="noopener noreferrer">
+                      {% lng "Banner" "Banner" %}
+                      {% if doc_banner.data %}<span>{{doc_banner.data|date:"d/m H:i"}}</span>{% endif %}
+                    </a>
+                  {% else %}
+                    <a class="acesso-chip" href="{{doc_banner}}" target="_blank" rel="noopener noreferrer">{% lng "Banner" "Banner" %}</a>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+
+              {% if not item.entrega_video and not item.entrega_banner %}
+                <span class="text-muted" style="font-size:0.8em;">{% lng "Sem vídeo/banner enviados." "No video/banner submitted." %}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="bloco-avaliacao">
+            <div class="nota-bloco">
+              <div class="nota-textos">
+                <b>{% lng "Nota da Coordenação" "Coordination Grade" %}</b>
+                <div class="ultima-atualizacao" id="momento_{{item.projeto.id}}">
+                  {% if item.avaliacao and item.avaliacao.momento %}
+                    {% lng "última atualização" "last update" %}: {{item.avaliacao.momento|date:"d/m/Y H:i"}}
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="nota-input-wrap">
+                <label for="nota_{{item.projeto.id}}">{% lng "Nota" "Grade" %}</label>
+                <input
+                  id="nota_{{item.projeto.id}}"
+                  class="form-control form-control-sm nota-input"
+                  type="number"
+                  name="nota_{{item.projeto.id}}"
+                  data-projeto="{{item.projeto.id}}"
+                  min="0"
+                  max="10"
+                  step="0.01"
+                  placeholder="0.00"
+                  {% if item.avaliacao and item.avaliacao.nota != None %}value="{{item.avaliacao.nota|unlocalize}}"{% endif %}
+                  {% if not composicao_coord or not composicao_coord.exame %}disabled{% endif %}
+                >
+              </div>
+            </div>
+
+            <textarea
+              class="form-control form-control-sm obs-input"
+              name="observacao_{{item.projeto.id}}"
+              data-projeto="{{item.projeto.id}}"
+              maxlength="2000"
+              placeholder="Observações sobre a nota do grupo..."
+              {% if not composicao_coord or not composicao_coord.exame %}disabled{% endif %}
+            >{% if item.observacao and item.observacao.observacoes_orientador %}{{item.observacao.observacoes_orientador}}{% endif %}</textarea>
+
+            <div class="aviso-erro-nota" id="erro_nota_{{item.projeto.id}}" role="alert" aria-live="assertive"></div>
+
+            <span class="status-salvamento" id="status_{{item.projeto.id}}"></span>
+          </div>
+        </div>
+      {% empty %}
+        <div class="alert alert-info">{% lng "Nenhum projeto encontrado para a edição selecionada." "No projects found for the selected edition." %}</div>
+      {% endfor %}
+    </div>
+
+    {% include "edicoes_ajax.html" %}
+
+    <script>
+      const dirtyProjetos = new Set();
+
+      function statusNota(projetoId, texto, classe) {
+        const el = document.getElementById(`status_${projetoId}`);
+        if (!el) return;
+        el.textContent = texto || '';
+        el.classList.remove('salvando', 'sucesso', 'erro');
+        if (classe) el.classList.add(classe);
+      }
+
+      function atualizaMomento(projetoId, momento) {
+        const el = document.getElementById(`momento_${projetoId}`);
+        if (!el) return;
+        if (momento) {
+          el.textContent = `última atualização: ${momento}`;
+        }
+      }
+
+      function mostraErroNota(projetoId, texto) {
+        const aviso = document.getElementById(`erro_nota_${projetoId}`);
+        if (!aviso) return;
+        aviso.textContent = texto || 'Erro na nota.';
+        aviso.classList.add('visivel');
+      }
+
+      function limpaErroNota(projetoId) {
+        const aviso = document.getElementById(`erro_nota_${projetoId}`);
+        if (!aviso) return;
+        aviso.textContent = '';
+        aviso.classList.remove('visivel');
+      }
+
+      function salvarAvaliacao(projetoId, keepalive) {
+        const notaInput = document.querySelector(`.nota-input[data-projeto="${projetoId}"]`);
+        const obsInput = document.querySelector(`.obs-input[data-projeto="${projetoId}"]`);
+        if (!notaInput || !obsInput) return;
+
+        const nota = (notaInput.value || '').trim();
+        const observacao = (obsInput.value || '').trim();
+        const edicao = document.getElementById('edicao_atual')?.value || '';
+
+        notaInput.classList.remove('nota-input-invalida');
+        limpaErroNota(projetoId);
+
+        if (nota) {
+          const notaNumero = Number(nota.replace(',', '.'));
+          if (Number.isNaN(notaNumero) || notaNumero < 0 || notaNumero > 10) {
+            notaInput.classList.add('nota-input-invalida');
+            statusNota(projetoId, 'Erro', 'erro');
+            mostraErroNota(projetoId, 'Valor inválido: a nota deve estar entre 0 e 10. Corrija para salvar.');
+            return;
+          }
+        }
+
+        if (!nota && !observacao) {
+          statusNota(projetoId, '', '');
+          return;
+        }
+
+        statusNota(projetoId, 'Salvando...', 'salvando');
+
+        const body = new URLSearchParams();
+        body.append('action', 'save_nota');
+        body.append('projeto_id', projetoId);
+        body.append('nota', nota);
+        body.append('observacao', observacao);
+        body.append('edicao', edicao);
+        body.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        fetch(window.location.pathname, {
+          method: 'POST',
+          keepalive: !!keepalive,
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          },
+          body: body.toString(),
+          credentials: 'same-origin',
+        })
+          .then(async (response) => {
+            const data = await response.json();
+            if (!response.ok || !data.ok) {
+              throw new Error(data.erro || 'Erro ao salvar.');
+            }
+            statusNota(projetoId, 'Salvo', 'sucesso');
+            atualizaMomento(projetoId, data.momento || '');
+            dirtyProjetos.delete(projetoId);
+            notaInput.classList.remove('nota-input-invalida');
+            limpaErroNota(projetoId);
+            setTimeout(() => statusNota(projetoId, '', ''), 1400);
+          })
+          .catch((error) => {
+            statusNota(projetoId, error.message || 'Erro', 'erro');
+            notaInput.classList.add('nota-input-invalida');
+            mostraErroNota(projetoId, error.message || 'Erro ao salvar a nota.');
+          });
+      }
+
+      function conectaAutoSaveNotas() {
+        const campos = document.querySelectorAll('.nota-input[data-projeto]');
+        campos.forEach((input) => {
+          let timer = null;
+          input.addEventListener('input', () => {
+            dirtyProjetos.add(input.dataset.projeto);
+            clearTimeout(timer);
+            timer = setTimeout(() => salvarAvaliacao(input.dataset.projeto), 650);
+          });
+          input.addEventListener('blur', () => {
+            dirtyProjetos.add(input.dataset.projeto);
+            clearTimeout(timer);
+            salvarAvaliacao(input.dataset.projeto);
+          });
+        });
+
+        const camposObs = document.querySelectorAll('.obs-input[data-projeto]');
+        camposObs.forEach((input) => {
+          let timer = null;
+          input.addEventListener('input', () => {
+            dirtyProjetos.add(input.dataset.projeto);
+            clearTimeout(timer);
+            timer = setTimeout(() => salvarAvaliacao(input.dataset.projeto), 800);
+          });
+          input.addEventListener('blur', () => {
+            dirtyProjetos.add(input.dataset.projeto);
+            clearTimeout(timer);
+            salvarAvaliacao(input.dataset.projeto);
+          });
+        });
+      }
+
+      function flushPendencias() {
+        dirtyProjetos.forEach((projetoId) => {
+          salvarAvaliacao(projetoId, true);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', conectaAutoSaveNotas);
+      document.addEventListener('edicaoEvent', function() {
+        setTimeout(conectaAutoSaveNotas, 120);
+      });
+      window.addEventListener('pagehide', flushPendencias);
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') {
+          flushPendencias();
+        }
+      });
+    </script>
+  </div>
+{% endblock %}

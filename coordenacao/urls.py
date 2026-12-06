@@ -14,4 +14,5 @@ urlpatterns = [
     path("", views.index_coordenacao, name="index_coordenacao"),  # pagina inicial
     path("coordenacao", views.index_coordenacao, name="coordenacao"),
     path("edita_aula/<int:primarykey>", views.edita_aula, name="edita_aula"),
+    path("avaliacao_coordenacao", views.avaliacao_coordenacao, name="avaliacao_coordenacao"),
 ]
