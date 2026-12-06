@@ -6,6 +6,7 @@
 {% endcomment %}
 
 {% load static %}
+{% load date_extras %}
 {% load linguas %}
 {% load l10n %}
 
@@ -145,6 +146,20 @@
       font-size: 0.9em;
     }
 
+    .detalhes-aula {
+      margin-top: 5px;
+      font-size: 0.82em;
+      color: #3e5267;
+      line-height: 1.35;
+      display: grid;
+      gap: 2px;
+    }
+
+    .detalhes-aula .rotulo {
+      font-weight: 600;
+      color: #2b435a;
+    }
+
     .docs-lista {
       margin-top: 4px;
       display: flex;
@@ -197,6 +212,18 @@
       border-color: #b7c8da;
       text-decoration: none;
       color: #1f466b;
+    }
+
+    .doc-chip-atrasado {
+      border-color: #d06767 !important;
+      background: #fff3f3 !important;
+      color: #8d2424 !important;
+    }
+
+    .tag-atraso {
+      color: #b62b2b;
+      font-size: 0.79em;
+      font-weight: 700;
     }
 
     .acesso-rapido {
@@ -393,6 +420,7 @@
           <div class="bloco-secao aulas">
             <div class="bloco-secao-titulo">{% lng "Aulas e entregas" "Classes and submissions" %}</div>
             {% for entrega in item.entregas %}
+              {% with prazo_entrega=entrega.evento.endDate|adiciona_dias:entrega.evento.prazo_entrega_atividade_dias %}
               <div class="entrega-item">
                 <b>
                   {% if entrega.evento and entrega.evento.tipo_evento %}
@@ -403,23 +431,58 @@
                 </b>
 
                 {% if entrega.evento and entrega.evento.endDate %}
-                  <span> | {% lng "prazo" "deadline" %}: {{entrega.evento.endDate|date:"d/m/Y"}}</span>
+                  <span> | {% lng "prazo" "deadline" %}: {{prazo_entrega|date:"d/m/Y"}}</span>
+                {% endif %}
+
+                {% if entrega.evento %}
+                  <div class="detalhes-aula">
+                    {% if entrega.evento.startDate %}
+                      <div><span class="rotulo">{% lng "Aula" "Class" %}:</span> {{entrega.evento.startDate|date:"d/m/Y"}}{% if entrega.evento.startDate.hour != None %} {{entrega.evento.startDate|date:"H:i"}}{% endif %}</div>
+                    {% endif %}
+
+                    {% if entrega.evento.atividade %}
+                      <div><span class="rotulo">{% lng "Atividade" "Activity" %}:</span> {{entrega.evento.atividade}}</div>
+                    {% endif %}
+                    
+                    {% comment %} 
+                    {% if entrega.evento.questao_problema_desafio %}
+                      <div><span class="rotulo">{% lng "Pedido" "Requested" %}:</span> {{entrega.evento.questao_problema_desafio}}</div>
+                    {% endif %}
+
+                    {% if entrega.evento.descricao %}
+                      <div><span class="rotulo">{% lng "Descrição" "Description" %}:</span> {{entrega.evento.descricao}}</div>
+                    {% endif %}
+
+                    {% if entrega.evento.evidencias_de_aprendizado %}
+                      <div><span class="rotulo">{% lng "Evidências esperadas" "Expected evidence" %}:</span> {{entrega.evento.evidencias_de_aprendizado}}</div>
+                    {% endif %} {% endcomment %}
+
+                    {% if entrega.evento.tipo_documento %}
+                      <div><span class="rotulo">{% lng "Tipo de entrega" "Delivery type" %}:</span> {{entrega.evento.tipo_documento}}</div>
+                    {% endif %}
+                  </div>
                 {% endif %}
 
                 {% if entrega.documentos %}
                   <div class="docs-lista">
                     {% for documento in entrega.documentos %}
                       {% if documento.documento %}
-                        <a class="doc-chip" href="{{request.scheme}}://{{request.get_host}}{{documento.documento.url}}" target="_blank" rel="noopener noreferrer">
+                        <a class="doc-chip {% if documento.data|diff_days:prazo_entrega > 0 %}doc-chip-atrasado{% endif %}" href="{{request.scheme}}://{{request.get_host}}{{documento.documento.url}}" target="_blank" rel="noopener noreferrer">
                           <span>{% lng "documento" "document" %}</span>
                           {% if documento.data %}<span>{{documento.data|date:"d/m H:i"}}</span>{% endif %}
                         </a>
+                        {% if documento.data|diff_days:prazo_entrega > 0 %}
+                          <span class="tag-atraso">{% lng "[FORA DO PRAZO]" "[OVERDUE]" %}</span>
+                        {% endif %}
                       {% endif %}
                       {% if documento.link %}
-                        <a class="doc-chip" href="{{documento.link}}" target="_blank" rel="noopener noreferrer">
+                        <a class="doc-chip {% if documento.data|diff_days:prazo_entrega > 0 %}doc-chip-atrasado{% endif %}" href="{{documento.link}}" target="_blank" rel="noopener noreferrer">
                           <span>link</span>
                           {% if documento.data %}<span>{{documento.data|date:"d/m H:i"}}</span>{% endif %}
                         </a>
+                        {% if documento.data|diff_days:prazo_entrega > 0 %}
+                          <span class="tag-atraso">{% lng "[FORA DO PRAZO]" "[OVERDUE]" %}</span>
+                        {% endif %}
                       {% endif %}
                     {% endfor %}
                   </div>
@@ -431,6 +494,7 @@
                   <div class="text-muted" style="margin-top: 4px;">{% lng "Sem entrega registrada." "No submission registered." %}</div>
                 {% endif %}
               </div>
+              {% endwith %}
             {% empty %}
               <div class="entrega-item">
                 {% lng "Nenhuma atividade de aula configurada para este projeto nesta edição." "No class activity configured for this project in this edition." %}
