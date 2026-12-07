@@ -33,23 +33,23 @@
 
     .local{cursor: pointer;}
     .meit {max-width: 48vw;}
-    @media (max-width: 1220px) {
+    @media screen and (max-width: 1220px) {
       .meit {
         max-width: 100%;
       }
     }
 
     /* Calendário responsivo para telas pequenas */
-    @media (max-width: 430px) {
+    @media screen and (max-width: 430px) {
       .calendar .day .day-content {padding: 4px 5px !important;}
       .month-container {height: 208 !important;}
       .month-title {padding-bottom: 1px !important;}
     }
-    @media (max-width: 402px) {
+    @media screen and (max-width: 402px) {
       .calendar .day .day-content {padding: 3px 4px !important;}
       .month-container {height: 196 !important;}
     }
-    @media (max-width: 374px) {
+    @media screen and (max-width: 374px) {
       .calendar .day .day-content {padding: 2px 3px !important;}
       .month-container {height: 184px !important;}
     }
@@ -651,3 +651,4 @@
   {% endif %}
 
 {% endblock %}
+

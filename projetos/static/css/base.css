@@ -250,7 +250,7 @@ a#logo_inicial:hover {
   padding: 0 1rem;
 }
 
-@media (max-width: 460px) {
+@media screen and (max-width: 460px) {
   .logo-container {
     display: flex;
     flex-direction: column;
@@ -291,7 +291,7 @@ a#logo_inicial:hover {
   }
 } 
 
-@media (prefers-reduced-motion: reduce) {
+@media screen and (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

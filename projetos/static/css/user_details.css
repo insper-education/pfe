@@ -134,7 +134,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 840px) {
+@media screen and (max-width: 840px) {
   .profile-grid .profile-row {
     grid-template-columns: 1fr;
     gap: 0.2rem;
@@ -151,3 +151,4 @@
     padding: 0.8rem;
   }
 }
+

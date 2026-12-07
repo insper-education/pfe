@@ -15,7 +15,7 @@
     float: right;
 }
 
-@media (max-width: 800px) {
+@media screen and (max-width: 800px) {
   .btn {
       font-size: 0.75rem; /* Smaller font size */
       padding: 0.25rem 0.5rem; /* Smaller padding */
@@ -29,3 +29,4 @@
   line-height: 1.5;
   border-radius: 0.2rem;
 }
+

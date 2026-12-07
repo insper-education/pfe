@@ -83,11 +83,11 @@ tbody tr:nth-child(odd) {background-color: #f9f9f9;} */
 /* Para adaptar o conteúdo conforme tamanho da tela */
 .texto-curto { display: none; white-space: nowrap; }
 .texto-longo { display: initial; white-space: nowrap; }
-@media (max-width: 800px) {
+@media screen and (max-width: 800px) {
   .texto-curto { display: initial; }
   .texto-longo { display: none; }
 }
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
   .texto-curto { font-size: small; }
 }
 
@@ -319,13 +319,13 @@ tbody tr:nth-child(odd) {background-color: #f9f9f9;} */
   textarea {font-size: 14px;}
 } 
 
-@media (max-width: 800px) {
+@media screen and (max-width: 800px) {
   .container-fluid {
     padding-right: 8px !important;
     padding-left: 8px !important;
   }
 }
-@media (max-width: 420px) {
+@media screen and (max-width: 420px) {
   .container-fluid {
     padding-right: 4px !important;
     padding-left: 4px !important;

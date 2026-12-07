@@ -23,7 +23,7 @@
   flex: 1;
   max-width: 100%;
 }
-@media (max-width: 1280px) {
+@media screen and (max-width: 1280px) {
   .flex-container {flex-direction: column;}
   .flex-item {width: 100%;}
 }  
@@ -98,3 +98,4 @@ table, tbody, tr, td {
   margin: 6px 4px 6px 1px;
   padding: 4px;
 }
+

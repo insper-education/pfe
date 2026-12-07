@@ -17,7 +17,7 @@
   .answer-option.selected { background: linear-gradient(to right, var(--progress-color) var(--progress, 100%), #fff var(--progress, 100%)); }
   .wizard-kicker { color: #607d8b; font-size: .9rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .wizard-question { font-size: 1.45rem; line-height: 1.35; margin: .75rem 0 2rem; }
-  @media (max-width: 575px) { .wizard-options, .answer-options { flex-direction: column; } .evidence-wizard { margin: 1rem; } }
+  @media screen and (max-width: 575px) { .wizard-options, .answer-options { flex-direction: column; } .evidence-wizard { margin: 1rem; } }
 </style>
 
 <main class="evidence-wizard">
@@ -100,3 +100,4 @@ function bindEvidenceWizard() {
 document.addEventListener("DOMContentLoaded", bindEvidenceWizard);
 </script>
 {% endblock %}
+
