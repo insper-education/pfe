@@ -1018,7 +1018,13 @@ class Banca(models.Model):
         texto = "Banca " + self.get_tipo() + ": "
         if self.alocacao:
             texto += "(" + self.alocacao.aluno.user.get_full_name() + ") "
-        texto +=  "[" + self.get_projeto().organizacao.sigla + "] " + self.get_projeto().get_titulo()
+        projeto = self.get_projeto()
+        if projeto:
+            if projeto.organizacao and projeto.organizacao.sigla:
+                texto += "[" + projeto.organizacao.sigla + "] " 
+            texto += projeto.get_titulo()
+        else:
+            texto += "PROJETO NÃO DEFINIDO"
         return texto
 
     # pylint: disable=arguments-differ

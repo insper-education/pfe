@@ -325,15 +325,23 @@ def puxa_bancas(edicao):
 
     elif '.' in edicao:
         ano, semestre = map(int, edicao.split('.'))
+        if semestre == 1:
+            month_filter = Q(startDate__year=ano, startDate__month__lt=8)
+        else:
+            month_filter = Q(startDate__year=ano, startDate__month__gt=7)
+        
         bancas = Banca.objects.filter(
             Q(projeto__ano=ano, projeto__semestre=semestre) |
-            Q(alocacao__projeto__ano=ano, alocacao__projeto__semestre=semestre)
+            Q(alocacao__projeto__ano=ano, alocacao__projeto__semestre=semestre) |
+            month_filter
         ).order_by("startDate")
 
     else:
         projeto = get_object_or_404(Projeto, id=edicao)
         bancas = Banca.objects.filter(projeto=projeto).order_by("startDate")
 
+    for b in bancas:
+        print(b.get_tipo(), b.startDate, b.projeto)
     bancas = _otimiza_bancas(bancas)
 
     context = {
