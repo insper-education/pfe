@@ -203,36 +203,78 @@
   </div>
   
   <script>
-    // Callback function when #tipo_banca changes
+    // Sincroniza o filtro do select com a legenda do calendário
     $(document).ready(function() {
 
-      function atualiza_por_tipo() {
+      // Variável para guardar o último filtro selecionado pelo usuário
+      let ultimoFiltroSelecionado = $("#tipo_banca").val() || "todos";
+      
+      function aplica_filtro_por_tipo() {
         var value = $("#tipo_banca").val();
-        if(value == "todos") {
-          $(".item").show();
-          $(".fc-event").show();
-        } else {
-          $(".item").hide();
-          $(".fc-event").hide();
-          $('.'+value).show();
-        }
-        if (typeof calendar !== 'undefined' && calendar !== null) {
-          calendar.updateSize();
+        if (!value) {
+          return;
         }
         
+        // Atualiza a variável com o filtro atual
+        ultimoFiltroSelecionado = value;
+        
+        // Limpa o estado anterior de strikeout em todas as legendas
+        $("#leg_b_BI, #leg_b_BF, #leg_b_F, #leg_b_P").removeClass("strikeout");
+        
+        // Esconde todos os itens da tabela
+        $(".item").hide();
+        
+        if(value === "todos") {
+          // Mostra tudo
+          $(".item").show();
+        } else {
+          // Mostra apenas o tipo selecionado
+          $(".item." + value).show();
+        }
+        
+        // Aguarda um pouco e depois atualiza o calendário
+        setTimeout(function() {
+          if (typeof calendar !== 'undefined' && calendar !== null) {
+            calendar.updateSize();
+          }
+        }, 50);
       }
       
-      $("#tipo_banca").change(atualiza_por_tipo);
-      document.addEventListener("edicaoEvent", atualiza_por_tipo);
+      function reaplica_filtro_anterior() {
+        // Verifica se a opção do último filtro ainda existe
+        if ($("#tipo_banca").find("option[value='" + ultimoFiltroSelecionado + "']").length > 0) {
+          // Restaura o valor do select
+          $("#tipo_banca").val(ultimoFiltroSelecionado);
+        }
+        // Aplica o filtro
+        aplica_filtro_por_tipo();
+      }
+      
+      // Listener para mudanças no select
+      $("#tipo_banca").on("change", aplica_filtro_por_tipo);
+      
+      // Listener para eventos de atualização de edição (quando modal fecha e recarrega)
+      document.addEventListener("edicaoEvent", function() {
+        setTimeout(reaplica_filtro_anterior, 150);
+      });
+      
+      // Aplica o filtro no carregamento inicial
+      aplica_filtro_por_tipo();
 
     });
   
-    function carrega_pagina() {montar_calendario();};
-    function carrega_site() {carrega_pagina();};
-    window.onload = carrega_site
+    function carrega_pagina() {
+      montar_calendario();
+    };
+    
+    function carrega_site() {
+      carrega_pagina();
+    };
+    
+    window.onload = carrega_site;
   </script>
 
-  {% include "edicoes_ajax.html" %}
+  {% include "edicoes_ajax.html" with com_tipo_banca=True %}
   {% include "base-modal.html" %}
 
 {% endblock %}

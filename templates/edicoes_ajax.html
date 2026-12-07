@@ -21,13 +21,13 @@
       var todos = $("#todos").is(':checked');
     {% endif %}
     {% if not sem_edicao %}
-      var edicao = $("#filterEdicao option:selected").attr("value");
+      var edicao = $("#filterEdicao").val();
     {% endif %}
     {% if com_cursos %}
-      var curso = $("#filterCurso option:selected").attr("value");
+      var curso = $("#filterCurso").val();
     {% endif %}
     {% if com_objetivos %}
-      var objetivo = $("#filterObjetivo option:selected").attr("value");
+      var objetivo = $("#filterObjetivo").val();
     {% endif %}
     {% if ind_grup %}
       var individuais = $("#individuais").is(':checked');
@@ -40,12 +40,18 @@
       var avancados = $("#avancados").is(':checked');
     {% endif %}
     {% if com_tipo %}
-      var tipo = $("#filterTipo option:selected").attr("value");
+      var tipo = $("#filterTipo").val();
+    {% endif %}
+    {% if com_tipo_banca %}
+      var tipo_banca = $("#tipo_banca").val();
     {% endif %}
 
     request_ajax = $.ajax({
         type: "POST",
         //url: "Normalmente a mesma página",
+        headers: {
+            "X-Requested-With": "XMLHttpRequest"
+        },
         data: {
             {% if todos %}
               todos: todos,
@@ -71,6 +77,9 @@
             {% endif %}
             {% if com_tipo %}
               tipo: tipo,
+            {% endif %}
+            {% if com_tipo_banca %}
+              tipo_banca: tipo_banca,
             {% endif %}
             "csrfmiddlewaretoken": "{{ csrf_token }}",
         },

@@ -1893,13 +1893,19 @@ def bancas_lista(request, edicao=None):
 
     context["dias_bancas"] = Evento.objects.filter(tipo_evento__sigla__in=("BI", "BF", "P", "F", "FERI"))
     context["tipos_bancas"] = Exame.objects.filter(banca=True).order_by("id")
+    context["tipo_banca"] = "todos"  # Default value
+    context["com_tipo_banca"] = True  # Permite que edicoes_ajax.html colete tipo_banca
         
-    if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST": # Ajax check
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST":
+        tipo_banca = request.POST.get("tipo_banca", "todos")
+        context["tipo_banca"] = tipo_banca
+        
         if "edicao" in request.POST:
-            context.update(puxa_bancas(request.POST["edicao"]))
+            context.update(puxa_bancas(request.POST["edicao"], tipo_banca))
+        else:
+            context.update(puxa_bancas("proximas", tipo_banca))
         
     elif request.method == "POST":
-
         aviso = ""
         # pega todas as bancas marcadas
         dados = request.POST.getlist("banca")

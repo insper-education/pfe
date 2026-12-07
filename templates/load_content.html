@@ -3,29 +3,48 @@
   Autor: Luciano Pereira Soares <lpsoares@insper.edu.br>
   Data: 19 de Outubro de 2024
 {% endcomment %}
+  
+{% comment %}
+  Recarrega uma seção da página via AJAX mantendo os filtros e o estado do calendário.
+  Usada quando edita/salva um item (banca, dinâmica, etc) para voltar à lista sem perder 
+  os filtros selecionados e a visualização do calendário.
+  
+  Parâmetros:
+    - target: seletor jQuery da div a recarregar (ex: "#atualizar")
+    - url: URL para fazer POST (mesma página)
+    - selector: seletor do conteúdo a extrair da resposta
+{% endcomment %}
 
 function loadContent(target, url, selector) {
   if (typeof calendar !== "undefined" && calendar !== null) {
     calendarView = calendar.view.type;
     calendarDate = calendar.getDate();
     sel_edicao = $("#filterEdicao option:selected");
-    if(sel_edicao) {
-      edicao = sel_edicao.attr("value");
-    } else {
-      edicao = null;
+    edicao = sel_edicao ? sel_edicao.attr("value") : null;
+    
+    var dados = {
+      edicao: edicao,
+      csrfmiddlewaretoken: "{{ csrf_token }}"
+    };
+    $("form").serializeArray().forEach(function(item) {
+      dados[item.name] = item.value;
+    });
+    
+    // Captura tipo_banca explicitamente
+    if ($("#tipo_banca").length) {
+      dados["tipo_banca"] = $("#tipo_banca").val();
     }
+    
     $(target).fadeOut("fast", function() {
       $.ajax({
         url: url,
         type: "POST",
-        data: {
-          "csrfmiddlewaretoken": "{{ csrf_token }}",
-          "edicao": edicao
-        },
+        headers: {"X-Requested-With": "XMLHttpRequest"},
+        data: dados,
         success: function(data,status,jqXHR) {
-            $(target).html($(data).find(selector).addBack(selector).children()).fadeIn("fast");
-            montar_calendario(calendarView, calendarDate);
-            {% include "linguas_ajax.html" %}
+          $(target).html($(data).find(selector).addBack(selector).children()).fadeIn("fast");
+          montar_calendario(calendarView, calendarDate);
+          {% include "linguas_ajax.html" %}
         }
       });
     }); 

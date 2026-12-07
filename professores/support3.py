@@ -297,12 +297,13 @@ def _otimiza_bancas(queryset):
     )
 
 
-def puxa_bancas(edicao):
-    """Puxa as bancas de acordo com a edição selecionada."""
+def puxa_bancas(edicao, tipo_banca=None):
+    """Puxa as bancas de acordo com a edição selecionada e tipo de banca."""
     sem_banca = []
     sem_banca_avancado = []
     projeto = None
     configuracao = get_object_or_404(Configuracao)
+    
     if edicao == "proximas":
         # Coletando bancas agendadas a partir de hoje
         hoje = datetime.date.today()
@@ -340,8 +341,12 @@ def puxa_bancas(edicao):
         projeto = get_object_or_404(Projeto, id=edicao)
         bancas = Banca.objects.filter(projeto=projeto).order_by("startDate")
 
-    for b in bancas:
-        print(b.get_tipo(), b.startDate, b.projeto)
+    # Aplica filtro de tipo de banca se fornecido
+    if tipo_banca and tipo_banca != "todos":
+        # Remove o prefixo "b_" se presente
+        tipo_sigla = tipo_banca.replace("b_", "")
+        bancas = bancas.filter(tipo_evento__sigla=tipo_sigla)
+    
     bancas = _otimiza_bancas(bancas)
 
     context = {
