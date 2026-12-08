@@ -523,22 +523,38 @@
                  >
         </div>
       </div>
-    {% endif %}
 
-    {% if user.eh_admin %}
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="atraso_tolerado" name="atraso_tolerado" value="true"
-        {% if documento and documento.atraso_tolerado %}checked{% endif %}>
-        <label class="form-check-label" for="atraso_tolerado">{% lng "Atraso Tolerado" "Tolerated Delay" %}</label>
-      </div>
-    {% endif %}
-
-    {% if not travado %}
       <div class="form-check">
         <input class="form-check-input" type="checkbox" id="confidencial" name="confidencial" value="true" checked>
         <label class="form-check-label" for="confidencial">{% lng "Confidencial" "Classified" %}</label>
       </div>
     {% endif %}
+
+    {% if user.eh_admin %}
+
+      <div style="background-color: #ffdfdf; margin-top: 0.8em; padding: 0.3em; border-radius: 0.2em;">
+        <div class="mb-3 row text-truncate">
+          <label for="usuario" class="col1 col-form-label d-inline-block" style="overflow: clip; overflow-clip-margin: 0.1em;">{% lng "Usuário" "User" %}</label>
+          <div class="col2">
+            <select id="usuario" name="usuario" class="form-control d-inline-block">
+              <option selected value> -- selecione um usuário -- </option>
+              {% for usr in usuarios_ativos %}
+                <option value="{{usr.id}}" {% if usr.id == usuario.id %}selected="selected"{% endif %}>
+                  {{usr.get_full_name}} [{{usr.get_tipo_de_usuario_display}}]
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="atraso_tolerado" name="atraso_tolerado" value="true"
+          {% if documento and documento.atraso_tolerado %}checked{% endif %}>
+          <label class="form-check-label" for="atraso_tolerado">{% lng "Atraso Tolerado" "Tolerated Delay" %}</label>
+        </div>
+      </div>
+    {% endif %}
+
 
   </div>
 

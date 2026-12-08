@@ -195,6 +195,15 @@ def adiciona_documento(request, organizacao_id=None, projeto_id=None, tipo_nome=
     usuario = documento.usuario if documento else request.user
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and request.method == "POST": # Ajax check
+
+        if request.user.eh_admin:
+            usr_pass = request.POST.get("usuario", None)
+            if usr_pass:
+                try:
+                    usuario = PFEUser.objects.get(id=usr_pass)
+                except PFEUser.DoesNotExist:
+                    return HttpResponseBadRequest("<h1>Erro: Usuário não encontrado!</h1>")
+
         try:
             erro = cria_documento(request, usuario=usuario)
             if erro:
@@ -264,6 +273,14 @@ def adiciona_documento(request, organizacao_id=None, projeto_id=None, tipo_nome=
         "anotacao": anotacao,
         "lingua": lingua,
     }
+
+    if request.user.eh_admin:
+        usuarios_ativos = PFEUser.objects.filter(is_active=True)
+        if documento and documento.usuario_id:
+            usuarios_ativos = (usuarios_ativos | PFEUser.objects.filter(id=documento.usuario_id)).distinct()
+        context["usuarios_ativos"] = usuarios_ativos.order_by("first_name", "last_name")
+        context["usuario"] = usuario
+        
 
     is_modal = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     template_name = "organizacoes/documento_view.html" if is_modal else "organizacoes/documento_page.html"
