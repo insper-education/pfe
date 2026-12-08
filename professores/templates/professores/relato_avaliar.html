@@ -76,11 +76,11 @@
     {% if projeto.orientador %}
       <b>
         {% if projeto.proposta.intercambio %}
-          {% lng_g projeto.orientador.user.genero "Professor Responsável" "Professora Responsável" "Professor in charge" %}
+          {% lng_g projeto.orientador.user.genero "Professor Responsável" "Professora Responsável" "Professor in charge" %}:
         {% else %}
-          {% lng_g projeto.orientador.user.genero "Orientador" "Orientadora" "Advisor" %}
+          {% lng_g projeto.orientador.user.genero "Orientador" "Orientadora" "Advisor" %}:
         {% endif %}
-      </b>:
+      </b>
       <a href="{% url 'professor_detail' projeto.orientador.id %}">
       {{projeto.orientador}}
       </a>
