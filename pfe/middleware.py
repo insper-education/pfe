@@ -46,47 +46,48 @@ class UploadSizeValidationMiddleware:
 
     def __call__(self, request):
         # Validar tamanho de upload para rotas que aceitam uploads
-        if request.method == 'POST' and 'arquivo' in request.FILES or 'CONTENT_LENGTH' in request.META:
-            path = request.META.get('PATH_INFO', '')
-            upload_paths = (
-                '/organizacoes/adiciona_documento',
-                '/estudantes/adiciona_documento',
-                '/projetos/adiciona_documento',
-            )
-            
-            if any(path.startswith(p) for p in upload_paths):
-                content_length_header = request.META.get('CONTENT_LENGTH')
-                if content_length_header:
-                    try:
-                        content_length = int(content_length_header)
-                        
-                        # Obter limite configurado do banco de dados
-                        from projetos.models import Configuracao
-                        configuracao = Configuracao.objects.only("maxMB_filesize").first()
-                        
-                        if configuracao:
-                            max_size_bytes = configuracao.maxMB_filesize * 1048576
-                        else:
-                            # Fallback: 1.0 GB se não tiver configuração
-                            max_size_bytes = 1000 * 1048576
-                        
-                        # Admin (tipo 4) pode fazer upload ilimitado
-                        if content_length > max_size_bytes and getattr(request.user, "tipo_de_usuario", None) != 4:
-                            max_mb = max_size_bytes / 1048576
-                            logger.warning(
-                                "Upload rejected at middleware | user_id=%s | path=%s | size=%s bytes | max=%s MB",
-                                getattr(request.user, "id", "anonymous"),
-                                path,
-                                content_length,
-                                int(max_mb),
-                            )
-                            return HttpResponse(
-                                f"<h1>Erro: Arquivo muito grande</h1><p>Tamanho máximo permitido: {int(max_mb)}MB</p>",
-                                status=413,
-                                content_type="text/html"
-                            )
-                    except (ValueError, TypeError):
-                        pass
+        path = request.META.get('PATH_INFO', '')
+        upload_paths = (
+            '/organizacoes/adiciona_documento',
+            '/estudantes/adiciona_documento',
+            '/projetos/adiciona_documento',
+            '/projetos/cria_reuniao',
+            '/projetos/agenda_reuniao',
+        )
+        
+        if request.method == 'POST' and any(path.startswith(p) for p in upload_paths):
+            content_length_header = request.META.get('CONTENT_LENGTH')
+            if content_length_header:
+                try:
+                    content_length = int(content_length_header)
+                    
+                    # Obter limite configurado do banco de dados
+                    from projetos.models import Configuracao
+                    configuracao = Configuracao.objects.only("maxMB_filesize").first()
+                    
+                    if configuracao:
+                        max_size_bytes = configuracao.maxMB_filesize * 1048576
+                    else:
+                        # Fallback: 1.0 GB se não tiver configuração
+                        max_size_bytes = 1000 * 1048576
+                    
+                    # Admin (tipo 4) pode fazer upload ilimitado
+                    if content_length > max_size_bytes and getattr(request.user, "tipo_de_usuario", None) != 4:
+                        max_mb = max_size_bytes / 1048576
+                        logger.warning(
+                            "Upload rejected at middleware | user_id=%s | path=%s | size=%s bytes | max=%s MB",
+                            getattr(request.user, "id", "anonymous"),
+                            path,
+                            content_length,
+                            int(max_mb),
+                        )
+                        return HttpResponse(
+                            f"<h1>Erro: Arquivo muito grande</h1><p>Tamanho máximo permitido: {int(max_mb)}MB</p>",
+                            status=413,
+                            content_type="text/html"
+                        )
+                except (ValueError, TypeError):
+                    pass
         
         response = self.get_response(request)
         return response
