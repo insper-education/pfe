@@ -1073,7 +1073,9 @@ def banca_avaliar(request, slug, documento_id=None):
     objetivos = composicao.pesos.all()
     pesos = Peso.objects.filter(composicao=composicao)
 
-    alocacoes = Alocacao.objects.filter(projeto=projeto)
+    alocacoes = []
+    if banca.sigla in ["BI", "BF"]: 
+        alocacoes = Alocacao.objects.filter(projeto=projeto)
 
     exame_individual = None
     objetivos_individuais = []
@@ -1371,7 +1373,6 @@ def banca_avaliar(request, slug, documento_id=None):
                         atrasado_i[alocacao.id] = False
                 else:
                     atrasado_i[alocacao.id] = False
-            
 
         entender = request.GET.get("entender", None)
         idear = request.GET.get("idear", None)
