@@ -53,6 +53,13 @@ def lng_d(date, pt_text="", en_text=""):
     en_base = _date_or_text(date, "%b %d, %y")
     return thtml(_concat_text(pt_base, pt_text), _concat_text(en_base, en_text))
 
+# Para mostrar datas de forma curta (sem ano)
+@register.simple_tag
+def lng_dc(date, pt_text="", en_text=""):
+    pt_base = _date_or_text(date, "%d/%m")
+    en_base = _date_or_text(date, "%b %d")
+    return thtml(_concat_text(pt_base, pt_text), _concat_text(en_base, en_text))
+
 # Para mostrar datas em um formato mais longo
 @register.simple_tag
 def lng_dl(date, pt_text="", en_text=""):
@@ -68,7 +75,23 @@ def lng_dl(date, pt_text="", en_text=""):
 
     return thtml(_concat_text(pt_base, pt_text), _concat_text(en_base, en_text))
 
-# Para mostrar datas e horas
+# Para mostrar datas (sem ano) e horas
+@register.simple_tag
+def lng_dhc(date, pt_text="", en_text=""):
+    strftime = getattr(date, "strftime", None)
+    if callable(strftime):
+        locale.setlocale(locale.LC_ALL, "pt_BR.UTF-8")
+        pt_base = _date_or_text(date, "%d/%m %H:%M")
+        locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
+        en_base = _date_or_text(date, "%b %d %I:%M%p")
+    else:
+        pt_base = _date_or_text(date)
+        en_base = _date_or_text(date)
+
+    return thtml(_concat_text(pt_base, pt_text), _concat_text(en_base, en_text))
+
+
+# Para mostrar datas (com ano) e horas
 @register.simple_tag
 def lng_dh(date, pt_text="", en_text=""):
     strftime = getattr(date, "strftime", None)
@@ -82,6 +105,7 @@ def lng_dh(date, pt_text="", en_text=""):
         en_base = _date_or_text(date)
 
     return thtml(_concat_text(pt_base, pt_text), _concat_text(en_base, en_text))
+
 
 # Para mostrar datas e horas no formato longo
 @register.simple_tag

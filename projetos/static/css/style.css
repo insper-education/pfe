@@ -83,12 +83,16 @@ tbody tr:nth-child(odd) {background-color: #f9f9f9;} */
 /* Para adaptar o conteúdo conforme tamanho da tela */
 .texto-curto { display: none; white-space: nowrap; }
 .texto-longo { display: initial; white-space: nowrap; }
+.texto-bem-longo { display: initial; white-space: nowrap; }
+.texto-muito-curto { display: none; white-space: nowrap; }
 @media screen and (max-width: 800px) {
   .texto-curto { display: initial; }
   .texto-longo { display: none; }
 }
 @media screen and (max-width: 480px) {
   .texto-curto { font-size: small; }
+  .texto-muito-curto { display: initial; }
+  .texto-bem-longo { display: none; }
 }
 
 .texto-alinhado {

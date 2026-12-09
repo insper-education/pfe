@@ -15,35 +15,87 @@
     background-color: #e8f7f7;
   }
 
+  .tabela_redu_estu_wrapper {
+    width: 100%;
+  }
+
+  .tabela_redu_estu {
+    width: 100%;
+    table-layout: fixed;
+  }
+
   .tabela_redu_estu thead th {
     padding: 0 4px;
     color: #456;
     text-align: center;
     font-weight: 400;
     border-bottom: 1px solid #cfe8e8;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  .tabela_redu_estu tbody td {
+    box-sizing: border-box;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .tabela_redu_estu th.col-estudante,
+  .tabela_redu_estu td.col-estudante {
+    width: 30%;
+  }
+
+  .tabela_redu_estu th.col-status,
+  .tabela_redu_estu td.col-status {
+    width: 38%;
+  }
+
+  .tabela_redu_estu th.col-submetida,
+  .tabela_redu_estu td.col-submetida {
+    width: 16%;
+  }
+
+  .tabela_redu_estu th.col-verificada,
+  .tabela_redu_estu td.col-verificada {
+    width: 16%;
+  }
+
+  .tabela_redu_estu td.status-ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>
 
-<table class="tabela_redu_estu table-striped">
-  <thead>
-    <tr>
-      <th>{% lng "Estudante" "Student" %}</th>
-      <th>{% lng "Status" "Status" %}</th>
-      <th>{% lng "Submetida" "Submitted" %}</th>
-      <th>{% lng "Verificada" "Verified" %}</th>
-    </tr>
-  </thead>
+<div class="tabela_redu_estu_wrapper">
+  <table class="tabela_redu_estu table-striped">
+    <thead>
+      <tr>
+        <th class="col-estudante">{% lng "Estudante" "Student" %}</th>
+        <th class="col-status">{% lng "Situação" "Status" %}</th>
+        <th class="col-submetida">
+          <span class="texto-bem-longo">{% lng "Submetida" "Submitted" %}</span>
+          <span class="texto-muito-curto">{% lng "Subm." "Sub." %}</span>
+        </th>
+        <th class="col-verificada">
+          <span class="texto-bem-longo">{% lng "Verificada" "Verified" %}</span>
+          <span class="texto-muito-curto">{% lng "Verif." "Ver." %}</span>
+        </th>
+      </tr>
+    </thead>
   <tbody>
     {% for alocacao in projeto.alocacao_set.all %}
       {% if not alocacao.aluno.externo %}
         <tr style="padding-left: 18px;">
           {% with feita=alocacao|aval_pares:tipo_avaliacao %}
-            <td>
+            <td class="col-estudante status-ellipsis">
               {% if feita %}<a href="{% url 'ver_pares_projeto' alocacao.projeto.id tipo_avaliacao %}">{% endif %}
                 {{alocacao.aluno}}
               {% if feita %}</a>{% endif %}
             </td>
-            <td>
+            <td class="col-status status-ellipsis">
               {% if feita %}
                 <span class="aval_entreg_{% if tipo_avaliacao == 'final' %}f{% else %}i{% endif %}">
                   {% if tipo_avaliacao == "intermediaria" and alocacao.avaliacao_intermediaria %}
@@ -66,18 +118,24 @@
                 </span>
               {% endif %}
             </td>
-            <td>
+            <td class="col-submetida">
               <a href="{% url 'ver_pares_projeto' alocacao.projeto.id tipo_avaliacao %}">
-                {{feita|date:"d/m/y H:i"}}
+                <span class="texto-longo">{% lng_d feita %}</span>
+                <span class="texto-curto">{% lng_dc feita %}</span>
+                <span class="nowrap">{{feita|date:"H:i"}}</span>
               </a>
             </td>
-            <td>
+            <td class="col-verificada">
               {% if feita %}
                 <a href="{% url 'ver_pares_projeto' alocacao.projeto.id tipo_avaliacao %}">
                   {% if tipo_avaliacao == "intermediaria" and alocacao.avaliacao_intermediaria %}
-                    {{alocacao.avaliacao_intermediaria|date:"d/m/y H:i"}}
+                    <span class="texto-longo">{% lng_d alocacao.avaliacao_intermediaria %}</span>
+                    <span class="texto-curto">{% lng_dc alocacao.avaliacao_intermediaria %}</span>
+                    <span class="nowrap">{{alocacao.avaliacao_intermediaria|date:"H:i"}}</span>
                   {% elif tipo_avaliacao == "final" and alocacao.avaliacao_final %}
-                    {{alocacao.avaliacao_final|date:"d/m/y H:i"}}
+                    <span class="texto-longo">{% lng_d alocacao.avaliacao_final %}</span>
+                    <span class="texto-curto">{% lng_dc alocacao.avaliacao_final %}</span>
+                    <span class="nowrap">{{alocacao.avaliacao_final|date:"H:i"}}</span>
                   {% endif %}
                 </a>
               {% endif %}
@@ -88,3 +146,4 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
