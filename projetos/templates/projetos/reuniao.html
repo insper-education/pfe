@@ -142,18 +142,23 @@
       
       {% if user.eh_prof_a and reuniao and reuniao.id %}
         <div class="form-floating mb-2">
+
           <label for="criacao" class="form_label" style="font-size:0.97em;">{% lng "Data de Criação" "Creation Date" %}</label>
           <span class="audit-date">
             <i class="far fa-calendar-alt"></i>
             {{ reuniao.criacao|date:"d/m/Y H:i" }}
           </span>
+          
           <span class="audit-meta">
-            <span>{% lng "Criado por" "Created by" %} {{ reuniao.usuario }}</span>
+            {% if reuniao.usuario %}
+              <span>{% lng "Criado por" "Created by" %} {{ reuniao.usuario }}</span>
+            {% endif %}
             {% if reuniao.atualizado_por and reuniao.atualizado_por != reuniao.usuario %}
               <span class="dot">•</span>
               <span>{% lng "Atualizado por" "Updated by" %} {{ reuniao.atualizado_por }}</span>
             {% endif %}
           </span>
+          
         </div>
 
 
