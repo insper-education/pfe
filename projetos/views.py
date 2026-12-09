@@ -1252,10 +1252,11 @@ def documenta_reuniao(request, reuniao_id_g=None):  # Id da reunião para editar
 
         if request.user.eh_prof_a:
             reuniao.travado = "travado" in request.POST
-            if reuniao.usuario:
-                reuniao.atualizado_por = request.user
-            else:
-                reuniao.usuario = request.user
+
+        if reuniao.usuario:
+            reuniao.atualizado_por = request.user
+        else:
+            reuniao.usuario = request.user
 
 
         reuniao.save()
@@ -1437,10 +1438,11 @@ def agenda_reuniao(request, reuniao_id_g=None):  # Id da reunião para editar, N
 
         if request.user.eh_prof_a:
             reuniao.travado = "travado" in request.POST
-            if reuniao.usuario:
-                reuniao.atualizado_por = request.user
-            else:
-                reuniao.usuario = request.user
+        
+        if reuniao.usuario:
+            reuniao.atualizado_por = request.user
+        else:
+            reuniao.usuario = request.user
 
         reuniao.save()
 
