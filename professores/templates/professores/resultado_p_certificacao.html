@@ -19,6 +19,9 @@
   <style>
     .certificacao_excelencia {background-color:lightgreen !important;}
     .certificacao_destaque {background-color:lemonchiffon !important;}
+    .icone-certificacao {display: none;}
+    .certificacao_concedida .icone-certificacao {display: block;}
+    .medalha-certificacao {color: #946200;}
   </style>
 
   {% comment %} PARA O PAINEL DE FILTRO DE NOTAS DE BANCAS{% endcomment %}
@@ -95,8 +98,8 @@
     <br>
 
   <div class="alert alert-info">
-    <strong>{% lng "Certificação de Projetos" "Project Certification" %}</strong>    
-    O certificado será concedido apenas aos melhores projetos, limitados a no máximo 25% do total de projetos avaliados. Assim, mesmo projetos com nota superior a 8,0 poderão não receber o certificado de excelência, caso não estejam entre os mais bem avaliados dentro desse limite. 
+    <strong>{% lng "Certificação de Projetos" "Project Certification" %}</strong>
+    {% lng "Recebem o certificado os projetos com as maiores notas Falconi acima de 6,0. A cota é de 25% do total de projetos da seleção, arredondada para cima." "Projects with the highest Falconi grades above 6.0 receive certification. The quota is 25% of all projects in the selection, rounded up." %}
   </div>
 
   {% include "informacoes_ml.html" %}
@@ -223,11 +226,15 @@
                   {% comment %} Nota Banca Falconi {% endcomment %}
                   <td class="text-center" style="white-space: nowrap;">
                     <a class="imprimir" href="{% url 'resultado_bancas' %}?projeto={{projeto.id}}">
-                      {% if notas_falconi.nota_texto %}  
-                        {% lng_2 notas_falconi.nota %}
+                      {% if notas_falconi.nota_texto %}
+                        <span id="nota_cert_{{projeto.id}}" data-nota="{{ notas_falconi.nota|unlocalize }}">{% lng_2 notas_falconi.nota %}</span>
                         {% if notas_falconi.nota_incompleta > 0 %}
                           <i class="fas fa-exclamation-triangle esconder"></i>
                         {% endif %}
+                        <span class="icone-certificacao">
+                          <i class="fas fa-medal medalha-certificacao" aria-hidden="true"></i>
+                          <span class="sr-only">{% lng "Certificação concedida" "Certification granted" %}</span>
+                        </span>
                       {% endif %}
                     </a>
                   </td>
@@ -274,6 +281,12 @@
         (<span id="certificacao_destaque"></span>)
       </div>
 
+      <div id="certificacao_concedida_label" style="cursor:pointer;">
+        &nbsp;<i class="fas fa-medal medalha-certificacao" aria-hidden="true"></i>
+        {% lng "Certificação Concedida FALCONI-INSPER" "FALCONI-INSPER Granted Certification" %}
+        (<span id="certificacao_concedida">0</span>)
+      </div>
+
       <script>
         $("#total_projetos").html($(".item").length);
         $("#total_projetos_destaque").html($(".tudo_destaque").length);
@@ -310,6 +323,14 @@
           updateVisibleRowsCount();
         });
 
+        document.getElementById("certificacao_concedida_label").addEventListener("click", function() {
+          var items = document.querySelectorAll(".item");
+          var concedidaItems = document.querySelectorAll(".certificacao_concedida");
+          items.forEach(function(item) {item.style.display = "none";});
+          concedidaItems.forEach(function(item) {item.style.display = "";});
+          updateVisibleRowsCount();
+        });
+
 
       </script>
 
@@ -342,6 +363,29 @@
   </div>
 
   <script>
+    function carrega_pagina() {
+      const linhas = document.querySelectorAll("#ProjetosTable tbody .item");
+      const limite = Math.ceil(linhas.length / 4);
+      const candidatos = [];
+
+      linhas.forEach(function(linha) {
+        linha.classList.remove("certificacao_concedida");
+        const spanNota = linha.querySelector("[id^='nota_cert_']");
+        const nota = Number(spanNota?.dataset.nota);
+        if (nota > 6) {
+          const projetoId = Number(spanNota.id.slice("nota_cert_".length));
+          candidatos.push({linha, nota, projetoId});
+        }
+      });
+
+      candidatos.sort((a, b) => b.nota - a.nota || a.projetoId - b.projetoId);
+      const certificados = candidatos.slice(0, limite);
+      certificados.forEach(({linha}) => linha.classList.add("certificacao_concedida"));
+      document.getElementById("certificacao_concedida").textContent = certificados.length;
+    }
+
+    carrega_pagina();
+
     function carrega_site() {
       {% include "edicao_puxar_local_ou_versao.js" %}
     };

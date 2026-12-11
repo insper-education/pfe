@@ -3335,7 +3335,7 @@ def resultado_p_certificacao(request):
             return HttpResponse("Algum erro não identificado.", status=401)
         
         edicao = request.POST["edicao"]
-        projetos = Projeto.objects.all()
+        projetos = Projeto.objects.filter(avancado=None)  # Não inclui projetos avançados, pois eles não participam da certificação
         if edicao != "todas":
             ano, semestre = map(int, edicao.split('.'))
             projetos = projetos.filter(ano=ano, semestre=semestre)
