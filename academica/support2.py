@@ -39,14 +39,16 @@ def get_objetivos(avaliacoes, ano, semestre):
             return {}, None, None
         
         nota_total = 0.0
+        peso_total = 0.0
         contador = 0
         for aval in avaliacoes_sem_obj:
             if aval.nota:
                 nota_total += float(aval.nota)
+                peso_total += float(aval.peso) if aval.peso else 0.0
                 contador += 1
         
         if contador:
-            return {None: (nota_total/contador, 0.0)}, None, None
+            return {None: (nota_total/contador, peso_total/contador)}, peso_total, None
         else:
             return {}, None, None
     
