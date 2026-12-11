@@ -156,7 +156,7 @@
         </table>
       </div>
 
-      {% if editor or request.user.eh_admin%}
+      {% if editor or somente_leitura or request.user.eh_admin %}
         <div style="width: 100%; display: inline; margin-left: 8px;">
           <label class="feedbacks feedback-label" for="feedback{{colega.id}}">
             Feedback ({% lng "opcional" "optional" %})

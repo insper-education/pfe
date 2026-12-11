@@ -7,26 +7,28 @@
 {% load linguas %}
 
 {% if projeto %}
+  {% lng "Projeto sem título" "Untitled project" as titulo_indefinido %}
+  {% firstof projeto.titulo_final projeto.proposta.titulo titulo_indefinido as titulo_projeto %}
 
   {% if user.is_authenticated and user.eh_prof_a %}
 
-    {% if projeto.organizacao %}
+    {% if projeto.proposta.organizacao %}
       <b>{% lng "Organização" "Organization" %}:</b>
-      <a class="imprimir" href="{% url 'organizacao_completo' projeto.organizacao.id %}">{{projeto.organizacao.nome}}</a>
+      <a class="imprimir" href="{% url 'organizacao_completo' projeto.proposta.organizacao.id %}">{{projeto.proposta.organizacao.nome}}</a>
     {% else %}
       {% lng "Organização: Não definida" "Organization: Not defined" %}
     {% endif %}<br>
     
     <b>{% lng "Projeto" "Project" %}:</b>
     <a class="imprimir" href="{% url 'projeto_infos' projeto.id %}">
-      {% if com_tit_original and projeto.titulo_final and projeto.titulo_final != projeto.proposta.titulo %}
+      {% if com_tit_original and projeto.proposta.titulo and projeto.titulo_final and projeto.titulo_final != projeto.proposta.titulo %}
         {{projeto.titulo_final}}</a><br>
         <div style="font-size: 12px; line-height:1.0; margin-bottom: 6px;">
           {% lng "Título original da proposta" "Original title of the proposal" %}:
           <a class="imprimir" href="{% url 'projeto_infos' projeto.id %}">{{projeto.proposta.titulo}}</a>
         </div>
       {% else %}
-        {{projeto.get_titulo}}{% include "tipo_projeto.html" %}<br>
+        {{titulo_projeto}}{% include "tipo_projeto.html" %}<br>
       {% endif %}
     </a>
 
@@ -98,26 +100,26 @@
     <b>{% lng "Projeto" "Project" %}:</b>
     {% if user.is_authenticated and user.tipo_de_usuario == 1 %}
       <a class="imprimir" href="{% url 'projeto_infos' projeto.id %}">
-        {% if com_tit_original and projeto.titulo_final and projeto.titulo_final != projeto.proposta.titulo %}
+        {% if com_tit_original and projeto.proposta.titulo and projeto.titulo_final and projeto.titulo_final != projeto.proposta.titulo %}
           {{projeto.titulo_final}}</a><br>
           <div style="font-size: 12px; line-height:1.0; margin-bottom: 6px;">
             {% lng "Título original da proposta" "Original title of the proposal" %}:
             <a class="imprimir" href="{% url 'projeto_infos' projeto.id %}">{{projeto.proposta.titulo}}
           </div>
         {% else %}
-          {{projeto.get_titulo}}{% include "tipo_projeto.html" %}<br>
+          {{titulo_projeto}}{% include "tipo_projeto.html" %}<br>
         {% endif %}
       </a>
     {% else %}
-      {{projeto.get_titulo}}{% include "tipo_projeto.html" %}<br>
+      {{titulo_projeto}}{% include "tipo_projeto.html" %}<br>
     {% endif %}
 
     {% if com_semestre %}
       <b>{% lng "Semestre" "Semester" %}:</b> {{ projeto.get_edicao }}<br>
     {% endif %}
 
-    {% if projeto.organizacao %}
-      <b>{% lng "Organização" "Organization" %}:</b> {{projeto.organizacao.nome}}
+    {% if projeto.proposta.organizacao %}
+      <b>{% lng "Organização" "Organization" %}:</b> {{projeto.proposta.organizacao.nome}}
     {% else %}
       {% lng "Organização: Não definida" "Organization: Not defined" %}
     {% endif %}<br>

@@ -228,7 +228,13 @@ def avaliacoes_pares(request, prof_id=None, proj_id=None):
             return HttpResponse("Acesso negado.", status=401)
 
     if proj_id:
-        context["projetos"] = Projeto.objects.filter(id=proj_id, orientador=orientador)
+        projetos = Projeto.objects.filter(id=proj_id)
+        if prof_id == "todos":
+            if not request.user.eh_admin:
+                return HttpResponse("Acesso negado.", status=401)
+        else:
+            projetos = projetos.filter(orientador=orientador)
+        context["projetos"] = projetos
         
     elif request.method == "POST":
         
@@ -260,6 +266,74 @@ def avaliacoes_pares(request, prof_id=None, proj_id=None):
     context["administracao"] = request.user.eh_admin
 
     return render(request, "professores/avaliacoes_pares.html", context=context)
+
+
+
+@login_required
+@permission_required("users.view_administrador", raise_exception=True)
+def analise_pares(request):
+    """Mostra as notas recebidas por cada estudante nas avaliações de pares."""
+    context = {"titulo": {"pt": "Análise de Avaliações de Pares", "en": "Peer Evaluation Analysis"}}
+
+    if request.method != "POST":
+        context["edicoes"], ano, semestre = get_edicoes(Projeto, minimo="2023.1")
+        if context["edicoes"]:
+            context["selecionada_edicao"] = f"{ano}.{semestre}"
+        return render(request, "professores/analise_pares.html", context=context)
+
+    edicao = request.POST.get("edicao", "")
+    projetos = Projeto.objects.filter(ano__gte=2023).select_related(
+        "proposta__organizacao", "proposta__colaboracao", "avancado", "orientador__user",
+    )
+    if edicao != "todas":
+        try:
+            ano, semestre = map(int, edicao.split("."))
+        except ValueError:
+            return HttpResponse("Edição inválida.", status=400)
+        projetos = projetos.filter(ano=ano, semestre=semestre)
+
+    criterios = ("entrega", "iniciativa", "comunicacao")
+    notas_recebidas = Prefetch(
+        "projeto_alocado_pares_para",
+        queryset=Pares.objects.only("alocacao_para", "tipo", *criterios).order_by("momento", "pk"),
+        to_attr="avaliacoes_recebidas",
+    )
+    alocacoes = (
+        Alocacao.objects.select_related("aluno__user")
+        .order_by(Lower("aluno__user__first_name"), Lower("aluno__user__last_name"), "pk")
+        .prefetch_related(notas_recebidas)
+    )
+    projetos = projetos.prefetch_related(Prefetch("alocacao_set", queryset=alocacoes))
+
+    for projeto in projetos:
+        for alocacao in projeto.alocacao_set.all():
+            tipos = {avaliacao.tipo for avaliacao in alocacao.avaliacoes_recebidas}
+            alocacao.tem_intermediaria = 0 in tipos
+            alocacao.tem_final = 1 in tipos
+            alocacao.notas_pares = []
+            for criterio in criterios:
+                notas_por_tipo = defaultdict(list)
+                for avaliacao in alocacao.avaliacoes_recebidas:
+                    nota = getattr(avaliacao, criterio)
+                    if nota is not None:
+                        tipo = avaliacao.tipo if avaliacao.tipo in (0, 1) else None
+                        notas_por_tipo[tipo].append(nota)
+
+                total_notas = sum(len(notas) for notas in notas_por_tipo.values())
+                soma_notas = sum(sum(notas) for notas in notas_por_tipo.values())
+                media = soma_notas / total_notas if total_notas else None
+                alocacao.notas_pares.append({
+                    "intermediarias": notas_por_tipo[0],
+                    "finais": notas_por_tipo[1],
+                    "sem_etapa": notas_por_tipo[None],
+                    "media": media,
+                    "abaixo_do_limite": media is not None and media < 2,
+                })
+            alocacao.com_nota_baixa = any(nota["abaixo_do_limite"] for nota in alocacao.notas_pares)
+
+    context.update(projetos=projetos, edicao_analisada=edicao)
+    return render(request, "professores/analise_pares.html", context=context)
+
 
 
 @login_required
@@ -3467,11 +3541,13 @@ def ver_pares_projeto(request, projeto_id, momento):
     tipo = 0 if momento == "intermediaria" else 1
 
     # Permissão: apenas orientador do projeto ou admin
-    if request.user != projeto.orientador.user and not request.user.eh_admin:
+    eh_orientador = projeto.orientador_id is not None and request.user == projeto.orientador.user
+    if not eh_orientador and not request.user.eh_admin:
         return HttpResponse("Somente o próprio orientador pode confirmar uma avaliação de pares.", status=401)
 
     # Marcando que orientador viu avaliação
-    editor = request.user == projeto.orientador.user
+    somente_leitura = request.GET.get("somente_leitura") == "1"
+    editor = eh_orientador and not somente_leitura
     if editor:
         agora = timezone.now()
         if momento == "intermediaria":
@@ -3540,6 +3616,7 @@ def ver_pares_projeto(request, projeto_id, momento):
         "FeedbackPares": FeedbackPares,
         "verificada": verificada,
         "editor": editor,
+        "somente_leitura": somente_leitura,
         "tipo_aval": {"pt": f"Avaliação de Pares {tipo_pt}", "en": f"{tipo_en} Peer Evaluation"},
     }
 

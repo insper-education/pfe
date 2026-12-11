@@ -19,6 +19,7 @@ urlpatterns = [
     path("avaliacoes_pares/", views.avaliacoes_pares, name="avaliacoes_pares"),
     path("avaliacoes_pares/<str:prof_id>", views.avaliacoes_pares, name="avaliacoes_pares"),
     path("avaliacoes_pares/<str:prof_id>/<str:proj_id>", views.avaliacoes_pares, name="avaliacoes_pares"),
+    path("analise_pares", views.analise_pares, name="analise_pares"),
     path("avaliar_entregas/", views.avaliar_entregas, name="avaliar_entregas"),
     path("avaliar_entregas/<str:prof_id>", views.avaliar_entregas, name="avaliar_entregas"),
     path("aulas_tabela/", views.aulas_tabela, name="aulas_tabela"),
