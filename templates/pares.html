@@ -44,22 +44,22 @@
 
   .tabela_redu_estu th.col-estudante,
   .tabela_redu_estu td.col-estudante {
-    width: 30%;
+    width: 27%;
   }
 
   .tabela_redu_estu th.col-status,
   .tabela_redu_estu td.col-status {
-    width: 38%;
+    width: 39%;
   }
 
   .tabela_redu_estu th.col-submetida,
   .tabela_redu_estu td.col-submetida {
-    width: 16%;
+    width: 17%;
   }
 
   .tabela_redu_estu th.col-verificada,
   .tabela_redu_estu td.col-verificada {
-    width: 16%;
+    width: 17%;
   }
 
   .tabela_redu_estu td.status-ellipsis {
@@ -88,8 +88,8 @@
   <tbody>
     {% for alocacao in projeto.alocacao_set.all %}
       {% if not alocacao.aluno.externo %}
-        <tr style="padding-left: 18px;">
-          {% with feita=alocacao|aval_pares:tipo_avaliacao %}
+        {% with feita=alocacao|aval_pares:tipo_avaliacao %}
+          <tr style="padding-left: 18px;">
             <td class="col-estudante status-ellipsis">
               {% if feita %}<a href="{% url 'ver_pares_projeto' alocacao.projeto.id tipo_avaliacao %}">{% endif %}
                 {{alocacao.aluno}}
@@ -140,8 +140,8 @@
                 </a>
               {% endif %}
             </td>
-          {% endwith %}
-        </tr>
+          </tr>
+        {% endwith %}
       {% endif %}
     {% endfor %}
   </tbody>

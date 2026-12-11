@@ -14,22 +14,18 @@ register = template.Library()
 @register.filter
 def aval_pares(alocacao, momento):
     """Retorna se a alocação tem alguma avaliação de pares do tipo."""
-
-    if momento=="intermediaria":
-        tipo=0
-    else:
-        tipo=1
-
+    tipo = 0 if momento == "intermediaria" else 1
     par = Pares.objects.filter(alocacao_de=alocacao, tipo=tipo).first()
-    if par:
-        return par.momento
-    else:
-        return None
+    return par.momento if par else None
 
 @register.filter
 def puxa_pares(alocacao, momento=None):
     """Retorna avaliações de pares de uma alocação."""
-    pares = Pares.objects.filter(alocacao_para=alocacao)
+    if momento:
+        tipo = 0 if momento == "intermediaria" else 1
+        pares = Pares.objects.filter(alocacao_de=alocacao, tipo=tipo)
+    else:
+        pares = Pares.objects.filter(alocacao_para=alocacao)
     resultado = {
         "entrega": {"f": 0, "d": 0},
         "iniciativa": {"f": 0, "d": 0},
