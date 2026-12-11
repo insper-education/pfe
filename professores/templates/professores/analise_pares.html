@@ -153,9 +153,9 @@
               </tr>
 
               {% for alocacao in projeto.alocacao_set.all %}
-                <tr class="pares-linha-estudante">
+                <tr class="pares-linha-estudante" data-avaliacoes-url="{% url 'avaliacoes_pares' 'todos' projeto.pk %}">
                   <th scope="row" class="pares-aluno{% if alocacao.com_nota_baixa %} pares-aluno-alerta{% endif %}">
-                    <a class="pares-link-estudante" href="{% url 'avaliacoes_pares' 'todos' projeto.pk %}">{{ alocacao.aluno }}</a>
+                    <a href="{% url 'estudante_detail' alocacao.aluno_id %}">{{ alocacao.aluno }}</a>
                     {% with ancora=alocacao.aluno.user.username|urlencode %}
                       {% if alocacao.tem_intermediaria or alocacao.tem_final %}
                         <small class="pares-periodos ml-1">
@@ -213,7 +213,7 @@
   <script>
     $(document).on("click", ".analise-pares .pares-linha-estudante", function(event) {
       if (!$(event.target).closest("a").length) {
-        $(this).find(".pares-link-estudante")[0].click();
+        window.location.assign(this.dataset.avaliacoesUrl);
       }
     });
   </script>
