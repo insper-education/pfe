@@ -129,13 +129,18 @@ def calcula_objetivos(alocacoes, usuario=None):
             avaliacao = nota[0].lower()
             if avaliacao in notas:
                 for k, val in nota[1].items():
+                    if k is None:
+                        continue
                     notas[avaliacao][k] = notas[avaliacao].get(k, 0) + val[0] * val[1]
                     pesos[avaliacao][k] = pesos[avaliacao].get(k, 0) + val[1]
                     objetivos_avaliados.add(k)
 
 
-    # Ordena os objetivos pelo indice de ordem deles
-    objetivos_avaliados = sorted(objetivos_avaliados, key=lambda oo: oo.ordem)
+    # Objetivos sem ordem ficam no fim da lista.
+    objetivos_avaliados = sorted(
+        objetivos_avaliados,
+        key=lambda objetivo: objetivo.ordem if objetivo.ordem is not None else float("inf"),
+    )
 
     cores = ["#c3cf95", "#d49fbf", "#ceb5ed", "#9efef9", "#7cfa9f", "#e8c3b9", "#c45890", "#375330", "#a48577"]
     cores_obj = {objetivo: cores[i % len(cores)] for i, objetivo in enumerate(objetivos_avaliados)}
