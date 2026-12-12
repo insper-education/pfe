@@ -358,6 +358,19 @@
 
         <div class="blackboard-box blackboard-section blackboard-options">
           <div class="blackboard-box-header">
+            <b class="blackboard-title">{% lng "Projetos Avançados" "Advanced Projects" %}</b>
+          </div>
+          <span class="blackboard-subtitle">{% lng "Selecione se projetos avançados devem ser incluídos no arquivo exportado." "Select if advanced projects should be included in the exported file." %}</span>
+          <div class="blackboard-option-list blackboard-option-list-courses">            
+            <span class="blackboard-option-row">
+              <input type="checkbox" id="avancado" name="avancado" value="sim">
+              <label for="avancado">{% lng "Incluir Projetos Avançados" "Include Advanced Projects" %}</label>
+            </span>
+          </div>
+        </div>
+        
+        <div class="blackboard-box blackboard-section blackboard-options">
+          <div class="blackboard-box-header">
             <b class="blackboard-title">{% lng "Tipo de Arquivo" "File Type" %}</b>
           </div>
           <span class="blackboard-subtitle">{% lng "Escolha o formato mais adequado para a importação no Blackboard." "Choose the format that best fits the Blackboard import." %}</span>

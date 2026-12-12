@@ -490,6 +490,10 @@ def blackboard_notas(request, anosemestre):
             ext_cursos += "_" + sigla
 
         alocacoes = Alocacao.objects.filter(projeto__ano=ano, projeto__semestre=semestre, aluno__trancado=False, aluno__curso2__id__in=cursos).order_by("aluno__user__last_name", "aluno__user__first_name")
+
+        avancado = request.POST.get("avancado", "nao")
+        if avancado != "sim":
+            alocacoes = alocacoes.filter(projeto__avancado__isnull=True)
         
         for alocacao in alocacoes:
             notas = get_notas_alocacao(alocacao, checa_banca=False)
