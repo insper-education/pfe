@@ -378,113 +378,117 @@
         <h4>{% lng_n alocacoes.count "Alocação" "Alocações" "Allocation" "Allocation2" %}</h4>
 
         {% for alocacao in alocacoes %}
-          <b>{% lng "Projeto" "Project" %}{% if alocacoes.count > 1 %} {{forloop.revcounter}}{% endif %}:</b>
-          <a href="{% url 'projeto_infos' alocacao.projeto.id %}">
-            [{{alocacao.projeto.organizacao.nome}}] {{alocacao.projeto.get_titulo}}
-            ({{alocacao.projeto.ano}}.{{alocacao.projeto.semestre}})
-            {% include "tipo_projeto.html" with projeto=alocacao.projeto %}
-          </a>
-          <br>
+          <div>
+            <div style="font-weight: 900; margin-bottom: 0.5rem;">
+              <b>{% lng "Projeto" "Project" %}{% if alocacoes.count > 1 %} {{forloop.revcounter}}{% endif %}:</b>
+              <a href="{% url 'projeto_infos' alocacao.projeto.id %}">
+                [{{alocacao.projeto.organizacao.nome}}] {{alocacao.projeto.get_titulo}}
+                ({{alocacao.projeto.ano}}.{{alocacao.projeto.semestre}})
+                {% include "tipo_projeto.html" with projeto=alocacao.projeto %}
+              </a>
+            </div>
+        
+            {% include "display_notas_individuais.html" with notas=alocacao|get_notas_alocacao:request descontos=alocacao|get_descontos_alocacao rubricas=True %}
+            {% include "display_graficos_individuais.html" %}
+            <br><br>
 
-          {% include "display_notas_individuais.html" with notas=alocacao|get_notas_alocacao:request descontos=alocacao|get_descontos_alocacao rubricas=True %}
-          {% include "display_graficos_individuais.html" %}
-          <br><br>
-
-          <!-- RELATOS QUINZENAIS -->
-          {% with relatos=alocacao|get_relatos %}
-            {% if alocacao.projeto.ano > 2021 and relatos %}
-              <span class="tit_rel ml-2"><i class="fas fa-clipboard-list"></i> {% lng "Relatos Quinzenais" "Biweekly Reports" %}</span>
-              <div class="relatos-list mt-2">
-                {% for evento, relato, ordem in relatos %}
-                  <div class="relato-linha">
-                    <div class="relato-ordem">{{ ordem|add:1 }}&ordm;</div>
-                    <div class="relato-data">
-                      <i class="far fa-calendar"></i>
-                      <span class="texto-longo">{{ evento.endDate|date:"d/m/Y" }}</span>
-                      <span class="texto-curto">{{ evento.endDate|date:"d/m/y" }}</span>
-                    </div>
-                    <div class="relato-status">
-                      {% if relato %}
-                        <a href="{% url 'relato_visualizar' relato.id %}">
-                          {% lng "Preenchido" "Filled" %} ·
-                          <span class="texto-longo">{{ relato.momento|date:"d/m/Y H:i" }}</span>
-                          <span class="texto-curto">{{ relato.momento|date:"d/m/y H:i" }}</span>
-                        </a>
-                      {% else %}
-                        {% lng "Não preenchido por estudante" "Not filled by student" %}
-                      {% endif %}
-                    </div>
-                    <div class="relato-icone">
-                      {% if relato %}
-                        {% if relato.avaliacao >= 0 %}
-                          {% if relato.avaliacao > 0 %}
-                            <span data-toggle="tooltip" data-html="true" animation="true" title="Adequado">&#128077;</span>
+            <!-- RELATOS QUINZENAIS -->
+            {% with relatos=alocacao|get_relatos %}
+              {% if alocacao.projeto.ano > 2021 and relatos %}
+                <span class="tit_rel ml-2"><i class="fas fa-clipboard-list"></i> {% lng "Relatos Quinzenais" "Biweekly Reports" %}</span>
+                <div class="relatos-list mt-2">
+                  {% for evento, relato, ordem in relatos %}
+                    <div class="relato-linha">
+                      <div class="relato-ordem">{{ ordem|add:1 }}&ordm;</div>
+                      <div class="relato-data">
+                        <i class="far fa-calendar"></i>
+                        <span class="texto-longo">{{ evento.endDate|date:"d/m/Y" }}</span>
+                        <span class="texto-curto">{{ evento.endDate|date:"d/m/y" }}</span>
+                      </div>
+                      <div class="relato-status">
+                        {% if relato %}
+                          <a href="{% url 'relato_visualizar' relato.id %}">
+                            {% lng "Preenchido" "Filled" %} ·
+                            <span class="texto-longo">{{ relato.momento|date:"d/m/Y H:i" }}</span>
+                            <span class="texto-curto">{{ relato.momento|date:"d/m/y H:i" }}</span>
+                          </a>
+                        {% else %}
+                          {% lng "Não preenchido por estudante" "Not filled by student" %}
+                        {% endif %}
+                      </div>
+                      <div class="relato-icone">
+                        {% if relato %}
+                          {% if relato.avaliacao >= 0 %}
+                            {% if relato.avaliacao > 0 %}
+                              <span data-toggle="tooltip" data-html="true" animation="true" title="Adequado">&#128077;</span>
+                            {% else %}
+                              <span data-toggle="tooltip" data-html="true" animation="true" title="Inadequado">&#128078;</span>
+                            {% endif %}
                           {% else %}
-                            <span data-toggle="tooltip" data-html="true" animation="true" title="Inadequado">&#128078;</span>
+                            <span data-toggle="tooltip" data-html="true" animation="true" title="Aguardando avaliação">&#x23F3;</span>
                           {% endif %}
                         {% else %}
-                          <span data-toggle="tooltip" data-html="true" animation="true" title="Aguardando avaliação">&#x23F3;</span>
+                          <span data-toggle="tooltip" data-html="true" animation="true" title="Sem preenchimento">—</span>
                         {% endif %}
-                      {% else %}
-                        <span data-toggle="tooltip" data-html="true" animation="true" title="Sem preenchimento">—</span>
-                      {% endif %}
-                    </div>
-                  </div>
-                {% endfor %}
-              </div>
-              <br>
-            {% endif %}
-          {% endwith %}
-
-          <!-- REUNIÕES -->
-          {% with reunioes=alocacao|get_reunioes %}
-            {% if reunioes %}
-              <span class="tit_rel ml-2"><i class="fas fa-users"></i> {% lng "Reuniões" "Meetings" %}</span>
-              {% include "projetos/includes/bloco_reunioes.html" with reunioes=reunioes %}
-            {% endif %}
-          {% endwith %}
-
-          <!-- BANCAS -->
-          {% with bancas=alocacao|get_bancas %}
-            {% if bancas %}
-              <span class="tit_rel ml-2"><i class="fas fa-gavel"></i> {% lng "Participação em Bancas" "Examination Boards" %}</span>
-              <div class="bancas-list mt-2">
-                {% for banca in bancas %}
-                  <div class="banca-linha">
-                    <a href="{% url 'resultado_bancas' %}?banca={{banca.id}}">
-                      <div class="mostra-data-hora">
-                        <div class="mostra-data">
-                          <i class="far fa-calendar"></i>
-                          <span class="texto-longo">{{ banca.startDate|date:"d/m/Y" }}</span>
-                          <span class="texto-curto">{{ banca.startDate|date:"d/m/y" }}</span>
-                        </div>
-                        <div class="mostra-hora">
-                          <span class="texto-longo"><i class="far fa-clock ml-2"></i></span>
-                          <span class="texto-curto">-</span>
-                          {{ banca.startDate|date:"H:i" }}
-                        </div>
                       </div>
-                      <div class="banca-tipo" title="{{ banca.tipo_evento.nome }}">{% lng banca.tipo_evento.nome banca.tipo_evento.nome_en %}</div>
-                      <span class="badge badge-info badge-mini">
-                        {% lng "Ver" "View" %}
-                      </span>
-                    </a>
-                  </div>
-                {% endfor %}
-              </div>
-              <br>
-            {% endif %}
-          {% endwith %}
+                    </div>
+                  {% endfor %}
+                </div>
+                <br>
+              {% endif %}
+            {% endwith %}
+
+            <!-- REUNIÕES -->
+            {% with reunioes=alocacao|get_reunioes %}
+              {% if reunioes %}
+                <span class="tit_rel ml-2"><i class="fas fa-users"></i> {% lng "Reuniões" "Meetings" %}</span>
+                {% include "projetos/includes/bloco_reunioes.html" with reunioes=reunioes %}
+              {% endif %}
+            {% endwith %}
+
+            <!-- BANCAS -->
+            {% with bancas=alocacao|get_bancas %}
+              {% if bancas %}
+                <span class="tit_rel ml-2"><i class="fas fa-gavel"></i> {% lng "Participação em Bancas" "Examination Boards" %}</span>
+                <div class="bancas-list mt-2">
+                  {% for banca in bancas %}
+                    <div class="banca-linha">
+                      <a href="{% url 'resultado_bancas' %}?banca={{banca.id}}">
+                        <div class="mostra-data-hora">
+                          <div class="mostra-data">
+                            <i class="far fa-calendar"></i>
+                            <span class="texto-longo">{{ banca.startDate|date:"d/m/Y" }}</span>
+                            <span class="texto-curto">{{ banca.startDate|date:"d/m/y" }}</span>
+                          </div>
+                          <div class="mostra-hora">
+                            <span class="texto-longo"><i class="far fa-clock ml-2"></i></span>
+                            <span class="texto-curto">-</span>
+                            {{ banca.startDate|date:"H:i" }}
+                          </div>
+                        </div>
+                        <div class="banca-tipo" title="{{ banca.tipo_evento.nome }}">{% lng banca.tipo_evento.nome banca.tipo_evento.nome_en %}</div>
+                        <span class="badge badge-info badge-mini">
+                          {% lng "Ver" "View" %}
+                        </span>
+                      </a>
+                    </div>
+                  {% endfor %}
+                </div>
+                <br>
+              {% endif %}
+            {% endwith %}
 
 
-          {% with documentos=alocacao|get_documentos_individuais %}
-            {% if documentos %}
-              <span class="tit_rel ml-2"><i class="fas fa-file-alt"></i> {% lng "Documentos Individuais" "Individual Documents" %}</span>
-              <div class="caixa_rolante">
-                {% include "documentos.html" %}
-              </div>
-            {% endif %}
-          {% endwith %}
+            {% with documentos=alocacao|get_documentos_individuais %}
+              {% if documentos %}
+                <span class="tit_rel ml-2"><i class="fas fa-file-alt"></i> {% lng "Documentos Individuais" "Individual Documents" %}</span>
+                <div class="caixa_rolante">
+                  {% include "documentos.html" %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+          </div>
 
           {% if not forloop.last %}
             <hr style="border-top: 3px dotted #8c8b8b;">

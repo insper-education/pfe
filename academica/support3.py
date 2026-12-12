@@ -151,7 +151,10 @@ def get_media_alocacao_i(alocacao, request=None, edicao=None):
 
     # Media parcial (com os pesos disponíveis) antes dos descontos
     media_parcial = nota_final / peso_final if peso_final > 0 else 0
-    
+
+    # Media parcial com os descontos aplicados
+    media_parcial_descontos = max(0, media_parcial - nota_descontos)
+
     nota_final -= nota_descontos
     if nota_final < 0:
         nota_final = 0
@@ -191,6 +194,9 @@ def get_media_alocacao_i(alocacao, request=None, edicao=None):
     if reprovacao:
         nota_final = reprovacao.last().nota
         peso_final = 1
+        media_parcial = nota_final
+        media_parcial_descontos = nota_final
+
 
     return {
         "media": nota_final,
@@ -206,4 +212,6 @@ def get_media_alocacao_i(alocacao, request=None, edicao=None):
         "probation": probation,
         "descontos": nota_descontos,
         "media_parcial": media_parcial,
+        "media_parcial_descontos": media_parcial_descontos,
+        "avaliacoes": edicao,
     }

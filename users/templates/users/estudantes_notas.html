@@ -215,7 +215,7 @@
           <td>{% lng "Indefinido" "Undefined" %}</td>
         {% endif %}
 
-        <td>
+        <td> {% comment %} Projeto {% endcomment %}
           {% if aluno.alocacoes_semestre %}
             {% for alocacao in aluno.alocacoes_semestre %}
               {% if ano == 0 or alocacao.projeto.ano == ano and alocacao.projeto.semestre == semestre %}
@@ -324,7 +324,7 @@
                       >
                     {% endif %}
                   {% endif %}
-                  {{ media.media|floatformat:"2"}}
+                  {{ media.media_parcial_descontos|floatformat:"2"}}
                 </a>
               </td>
             {% endwith %}

@@ -49,24 +49,38 @@
             {% endif %}
           {% endfor %}
 
-          {% if descontos.0 > 0 %}
-            <td class="td_desc" style="cursor:pointer;" data-toggle="tooltip" data-html="true" animation="true" 
-             title="{% for e in descontos.1 %}{{e}}<br>{% endfor %}">
-              <a href="{% url 'descontos' %}?alocacao_id={{alocacao.id}}" style="text-decoration: none;">
-                <span style="white-space: nowrap;">{% lng "Descontos" "Discounts" %}=</span><span style="white-space: nowrap;">{% lng_2 descontos.0 %}</span>
-              </a>
+          {% with media=alocacao|get_media_alocacao_com_notas:notas %}
+            {% if descontos.0 > 0 %}
+              <td class="td_desc" style="cursor:pointer;" data-toggle="tooltip" data-html="true" animation="true" 
+              title="{% for e in descontos.1 %}{{e}}<br>{% endfor %}">
+                <a href="{% url 'descontos' %}?alocacao_id={{alocacao.id}}" style="text-decoration: none;">
+                  <span style="white-space: nowrap;">{% lng "Descontos" "Discounts" %}=</span><span style="white-space: nowrap;">{% lng_2 descontos.0 %}</span>
+                </a>
+              </td>
+              <script>
+                descontos_{{alocacao.id}} = {{descontos.0|unlocalize}};
+              </script>
+            {% endif %}
+            
+            <td data-toggle="tooltip" data-html="true" animation="true" title="
+            A média é calculada como a soma ponderada das avaliações já realizadas.<br>
+            Se houver descontos, eles já foram subtraídos da média calculada e apresentados aqui.
+            ">
+              <span style="white-space: nowrap;">
+                <b>{% lng "Média" "Grade" %}=<span id="media{{alocacao.id}}">{% lng_2 media.media_parcial_descontos %}</span>
+                  <span id="aviso{{alocacao.id}}">
+                    {% if media.probation %}
+                      <span style="color:#e6a10f;">({% lng "probatório" "probation" %})</span>
+                    {% elif alocacao.projeto_alocado_reprovacao.all %}
+                      <span style="color:red;">({% lng "reprovado" "failed" %})</span>
+                    {% elif media.pesos < 0.999 %}
+                      <span style="color:darkorange;">({% lng "parcial" "partial" %}={% widthratio media.pesos 1 100 %}%)</span>
+                    {% endif %}
+                  </span>
+                </b>
             </td>
-            <script>
-              descontos_{{alocacao.id}} = {{descontos.0|unlocalize}};
-            </script>
-          {% endif %}
-          
-          <td data-toggle="tooltip" data-html="true" animation="true" title="
-          A média é calculada como a soma ponderada das avaliações já realizadas.<br>
-          Se houver descontos, eles já foram subtraídos da média calculada e apresentados aqui.
-          ">
-            <span style="white-space: nowrap;"><b>{% lng "Média" "Grade" %}=<span id="media{{alocacao.id}}"></span></span> <span id="aviso{{alocacao.id}}"></span></b>    
-          </td>
+
+          {% endwith %}
 
         </tr>
       </tbody>
@@ -87,39 +101,6 @@
       </a>
     {% endif %}
 
-    <script>
-
-    function mostra_notas_ind_{{alocacao.id}}() {
-      lingua = localStorage.getItem("lingua");
-      if(peso_{{alocacao.id}} > 0.999) { {% comment %} Considerando que já fechou as notas e é a final {% endcomment %}
-        {% with media=alocacao|get_media_alocacao:request %}
-          {% if media %}
-            {% if media.probation %}
-              document.getElementById("media{{alocacao.id}}").innerHTML = "probatório";
-              {% if user.eh_admin %}
-                document.getElementById("aviso{{alocacao.id}}").innerHTML = "(" + loc({{media.media|unlocalize}}, lingua, 2) + ")";
-              {% endif %}
-            {% else %}
-              document.getElementById("media{{alocacao.id}}").innerHTML = loc({{media.media|unlocalize}}, lingua, 2);
-              document.getElementById("aviso{{alocacao.id}}").innerHTML = "(final)";
-            {% endif %}
-          {% endif %}
-        {% endwith %}
-      } else { {% comment %} Média provisória {% endcomment %}
-        if(peso_{{alocacao.id}} > 0.001) {
-          if(lingua == "pt")
-            var parcial = "parcial";
-          else
-            var parcial = "partial";
-          document.getElementById("media{{alocacao.id}}").innerHTML = loc( (nota_{{alocacao.id}}/peso_{{alocacao.id}}) - descontos_{{alocacao.id}}, lingua, 2 );
-          document.getElementById("aviso{{alocacao.id}}").innerHTML = "<span style='white-space: nowrap;''> (" + parcial + "=" + loc(peso_{{alocacao.id}}*100, lingua, 0 ) +  "%)</span>";
-        }
-      }
-    }
-    mostra_notas_ind_{{alocacao.id}}();
-    document.addEventListener("languageChanged", mostra_notas_ind_{{alocacao.id}});
-
-    </script>
   </div>
 {% endif %}
 
