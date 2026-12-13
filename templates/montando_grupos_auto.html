@@ -4,74 +4,154 @@
   Data: 20 de Novembro de 2023
 {% endcomment %}
 
-{% comment %} Para o propor grupos automaticamente {% endcomment %}
-
 {% load linguas %}
 
 <style>
-  body.disabled:before {
-    content: "";
-    position: fixed;
-    z-index: 1;
-    min-height: 100vh;
-    width: 100%;
-    left: 0;
-    top: 0;
-    background: rgba(0,0,0, .5);  
-  }
-   
-  .popup {
-    position: fixed;
-    z-index: 2;
+  #popup-grupos {
+    max-width: min(32rem, calc(100% - 2rem));
     background: #fff;
-    border: 2px #ccc solid;
-    padding: 30px;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    visibility: hidden;
+    border: 2px solid #ccc;
+    padding: 1.5rem;
+    text-align: center;
   }
 
-  .t_popup {
-    color: red;
-    font-size: 1.5em;
-    font-weight: bold;
-    animation: blinker 2s linear infinite;
+  #popup-grupos::backdrop {
+    background: rgba(0, 0, 0, .5);
   }
-  
-  @keyframes blinker {
-    50% {opacity: 0;}
+
+  #grupos-status {
+    font-size: 1.25rem;
+    font-weight: bold;
+  }
+
+  #grupos-tempo {
+    font-variant-numeric: tabular-nums;
   }
 </style>
-  
-<div class="popup"><span class="t_popup">{% lng "Montando Grupos para os Projetos" "Building Groups for Projects" %}</span></div> 
-  
-<script>
-  $(document).ready(function(){
-    $("#propor").click(function() {
 
-      var mensagem = "Tem certeza que montar os grupos automaticamente, isso pode demorar bastante?";
-      if(localStorage.getItem("lingua") == "en")
-        mensagem = "Are you sure to build the groups automatically, this may take a while?";
-      var certeza = confirm(mensagem);
-      
-      if(certeza) {
-        $("body").addClass("disabled");
-        $(".popup").css("visibility", "visible");
-        $.ajax({
-          url: "{% url 'propor' %}",
-          dataType: "JSON",
-          method: "POST",
-          headers: {"X-CSRFToken": "{{ csrf_token }}"},
-          success: function (data) {
-            if (data.atualizado) {
-              location.reload();
-            }
-          },
-          {% include "ajax_error_function.js" %}
-        });
+<dialog id="popup-grupos" aria-labelledby="grupos-status">
+  <p id="grupos-status" role="status"></p>
+  <p id="grupos-limite" hidden>{% lng "Limite de tempo atingido. A melhor solução encontrada foi salva." "Time limit reached. The best solution found was saved." %}</p>
+  <p>{% lng "Tempo decorrido" "Elapsed time" %} <time id="grupos-tempo"></time></p>
+  <button type="button" class="btn btn-primary" id="grupos-fechar" hidden>{% lng "Fechar" "Close" %}</button>
+</dialog>
+
+<script>
+  $(function () {
+    var dialogo = document.getElementById("popup-grupos");
+    var status = document.getElementById("grupos-status");
+    var tempo = document.getElementById("grupos-tempo");
+    var avisoLimite = document.getElementById("grupos-limite");
+    var fechar = document.getElementById("grupos-fechar");
+    var ingles = localStorage.getItem("lingua") === "en";
+    var urlPainel = "{% url 'montar_grupos' %}";
+    var chaveResumo = "montar-grupos:resultado:" + urlPainel;
+    var cronometro;
+    var recarregarAoFechar = false;
+
+    function atualizarTempo(inicio) {
+      var decimos = Math.floor(Math.max(0, Date.now() - inicio) / 100);
+      var minutos = String(Math.floor(decimos / 600)).padStart(2, "0");
+      var segundos = String(Math.floor(decimos / 10) % 60).padStart(2, "0");
+      tempo.textContent = minutos + ":" + segundos + (ingles ? "." : ",") + (decimos % 10);
+      tempo.dateTime = "PT" + (decimos / 10) + "S";
+    }
+
+    function finalizar(inicio, mensagem, limiteAtingido) {
+      clearInterval(cronometro);
+      atualizarTempo(inicio);
+      status.textContent = mensagem;
+      avisoLimite.hidden = !limiteAtingido;
+      fechar.hidden = false;
+      if (!dialogo.open) {
+        dialogo.showModal();
+      }
+      fechar.focus();
+    }
+
+    function mostrarResultado(resultado) {
+      var dados = resultado.dados;
+      var grupos = dados.grupos + (dados.grupos === 1 ? (ingles ? " group" : " grupo") : (ingles ? " groups" : " grupos"));
+      var resumo = ingles
+        ? dados.alocados + (dados.alocados === 1 ? " student assigned to " : " students assigned to ")
+          + grupos + ".<br>" + dados.pendentes + " pending manual assignment."
+        : dados.alocados + (dados.alocados === 1 ? " estudante alocado em " : " estudantes alocados em ")
+          + grupos + ".<br>" + dados.pendentes + " aguardando alocação manual.";
+      finalizar(resultado.inicio, resumo, !dados.otimo);
+    }
+
+    fechar.addEventListener("click", function () {
+      dialogo.close();
+    });
+
+    dialogo.addEventListener("cancel", function (evento) {
+      if (fechar.hidden) {
+        evento.preventDefault();
       }
     });
-  });
 
+    dialogo.addEventListener("close", function () {
+      if (recarregarAoFechar) {
+        location.replace(urlPainel);
+      } else {
+        document.getElementById("propor").focus();
+      }
+    });
+
+    try {
+      var resultadoAnterior = sessionStorage.getItem(chaveResumo);
+      sessionStorage.removeItem(chaveResumo);
+      if (resultadoAnterior) {
+        mostrarResultado(JSON.parse(resultadoAnterior));
+      }
+    } catch (erro) {
+      // O resultado ainda pode ser exibido antes de recarregar quando a sessão é indisponível.
+    }
+
+    $("#propor").click(function () {
+      var mensagem = ingles
+        ? "Recalculate the group assignments? This replaces the current preliminary assignments."
+        : "Recalcular os grupos? Isso substitui as pré-alocações atuais.";
+      if (!confirm(mensagem)) {
+        return;
+      }
+
+      var inicio = Date.now();
+      status.textContent = ingles ? "Building Groups for Projects" : "Montando Grupos para os Projetos";
+      avisoLimite.hidden = true;
+      fechar.hidden = true;
+      atualizarTempo(inicio);
+      dialogo.showModal();
+      cronometro = setInterval(function () { atualizarTempo(inicio); }, 100);
+
+      function mostrarErro() {
+        finalizar(inicio, ingles
+          ? "Unable to recalculate groups. Please try again."
+          : "Não foi possível recalcular os grupos. Tente novamente.", false);
+      }
+
+      $.ajax({
+        url: "{% url 'propor' %}",
+        dataType: "JSON",
+        method: "POST",
+        headers: {"X-CSRFToken": "{{ csrf_token }}"},
+        success: function (dados) {
+          if (!dados.atualizado) {
+            mostrarErro();
+            return;
+          }
+          var resultado = {inicio: inicio, dados: dados};
+          try {
+            sessionStorage.setItem(chaveResumo, JSON.stringify(resultado));
+          } catch (erro) {
+            recarregarAoFechar = true;
+            mostrarResultado(resultado);
+            return;
+          }
+          location.replace(urlPainel);
+        },
+        error: mostrarErro
+      });
+    });
+  });
 </script>

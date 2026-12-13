@@ -7,8 +7,8 @@
 
 {% load static %}
 {% load nospaces %}
-{% load aderencia_aluno %}
 {% load linguas %}
+{% load l10n %}
 
 {% block head %}
 
@@ -35,7 +35,7 @@
           justify-content: space-around;
         border-radius: 3px;
     }
-    
+
     .sem_propostas {
       border: thin dotted #333333;
       background-color: #E0E0E0;
@@ -54,14 +54,36 @@
     .etiqueta_proposta {
         font-size: 1.12em;
         color: black;
-        width: 99%;
-        max-width: 99%;
+        width: 100%;
+        max-width: 100%;
         text-align: left;
         display: -webkit-box;
         display: -ms-flexbox;
         display: flex;
         margin-bottom: 3px;
-        padding-right: 4px;
+        margin-left: 0.2em;
+        padding-right: 2px;
+    }
+
+    .marca-proposta {
+      width: 64px;
+      text-align: center;
+    }
+
+    .sigla-proposta:not([hidden]) {
+      display: inline-block;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: .3rem .35rem;
+      border: 1px solid #e0dbe8;
+      border-radius: .35rem;
+      background: #f7f4fa;
+      color: #4d4263;
+      font-size: .72rem;
+      font-weight: 600;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      text-align: center;
     }
 
     .estudante {
@@ -108,6 +130,268 @@
     
     .titulo_proposta {
       display: inline;
+    }
+
+    .ferramentas-grupos {
+      --altura-controle-grupos: calc(2.5rem + 2px);
+      position: sticky;
+      top: calc(var(--topnav-height) + .5rem);
+      z-index: 3;
+      margin: .65rem 0 1rem;
+      pointer-events: none;
+    }
+
+    .acoes-ferramentas-grupos {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: .4rem .6rem;
+    }
+
+    .acoes-ferramentas-grupos > * {
+      pointer-events: auto;
+    }
+
+    .busca-grupos-campo,
+    #proximo-desbalanceado,
+    .movimento-grupos {
+      box-sizing: border-box;
+      height: var(--altura-controle-grupos);
+    }
+
+    .busca-grupos {
+      width: min(100%, 25rem);
+    }
+
+    #proximo-desbalanceado {
+      padding: 0 .7rem;
+      border: 1px solid #dcd7e7;
+      border-radius: .65rem;
+      background: #fff;
+      color: #493276;
+      white-space: nowrap;
+    }
+
+    #proximo-desbalanceado:hover:not(:disabled) {
+      background: #eee8f8;
+    }
+
+    #proximo-desbalanceado:disabled {
+      color: #686475;
+    }
+
+    .movimento-grupos:not([hidden]) {
+      display: flex;
+      flex: 1 1 20rem;
+      align-items: center;
+      gap: .65rem;
+      min-width: 0;
+      max-width: 46rem;
+      padding: .2rem .65rem;
+      border: 1px solid #dcd7e7;
+      border-radius: .55rem;
+      background: #fff;
+      color: #504861;
+    }
+
+    #movimento-grupos-status {
+      display: -webkit-box;
+      min-width: 0;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      line-height: 1rem;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    #desfazer-movimento {
+      flex: none;
+    }
+
+    .movimento-grupos.erro-movimento {
+      color: #8a2727;
+    }
+
+    .busca-grupos-campo {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .25rem .3rem .25rem .8rem;
+      background: #fff;
+      border: 1px solid #dcd7e7;
+      border-radius: .85rem;
+      box-shadow: 0 2px 8px rgba(43, 36, 65, .08);
+      font-size: .875rem;
+    }
+
+    .busca-grupos-campo:focus-within {
+      border-color: #7863a7;
+      box-shadow: 0 0 0 3px rgba(120, 99, 167, .18);
+    }
+
+    .busca-grupos-lupa {
+      flex: none;
+      color: #675687;
+    }
+
+    #busca-grupos-nome {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 2rem;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #24212c;
+      font: inherit;
+    }
+
+    #busca-grupos-nome::placeholder {
+      color: #686475;
+      opacity: 1;
+    }
+
+    #busca-grupos-localizar {
+      flex: none;
+      min-height: 2rem;
+      padding: .25rem .7rem;
+      border: 0;
+      border-radius: .6rem;
+      background: #eee8f8;
+      color: #493276;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    #busca-grupos-localizar:hover:not(:disabled) {
+      background: #e2d7f3;
+    }
+
+    #busca-grupos-localizar:focus-visible {
+      outline: 2px solid #563d9c;
+      outline-offset: 2px;
+    }
+
+    #busca-grupos-localizar:disabled {
+      background: #f4f2f7;
+      color: #686475;
+    }
+
+    .busca-grupos-sugestoes {
+      position: absolute;
+      top: calc(100% + .3rem);
+      inset-inline: 0;
+      box-sizing: border-box;
+      max-height: min(15rem, 45vh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0;
+      padding: .25rem;
+      list-style: none;
+      border: 1px solid #dcd7e7;
+      border-radius: .7rem;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(43, 36, 65, .14);
+    }
+
+    .busca-grupos-sugestoes [role="option"] {
+      padding: .45rem .6rem;
+      border-radius: .4rem;
+      color: #24212c;
+      cursor: pointer;
+    }
+
+    .busca-grupos-sugestoes [role="option"]:hover,
+    .busca-grupos-sugestoes [aria-selected="true"] {
+      background: #eee8f8;
+      color: #493276;
+    }
+
+    #busca-grupos-status:not(:empty) {
+      width: fit-content;
+      max-width: 100%;
+      margin-top: .3rem;
+      padding: .15rem .55rem;
+      border-radius: .45rem;
+      background: #fff;
+      color: #504861;
+      overflow-wrap: anywhere;
+    }
+
+    .estudante.estudante-localizado {
+      outline: 3px solid #563d9c;
+      outline-offset: 2px;
+    }
+
+    .proposta.proposta-localizada {
+      outline: 3px solid #563d9c;
+      outline-offset: 2px;
+    }
+
+    .proposta.alvo-movimento {
+      box-shadow: 0 0 0 3px #7863a7;
+    }
+
+    .proposta.alvo-completo {
+      box-shadow: 0 0 0 3px #28754e;
+    }
+
+    .proposta.alvo-excedido {
+      box-shadow: 0 0 0 3px #a44436;
+    }
+
+    .contador-integrantes[data-previsao] {
+      background: #fff;
+      font-weight: 700;
+    }
+
+    .contador-integrantes[data-previsao]::after {
+      content: " → " attr(data-previsao);
+    }
+
+    .resumo-propostas {
+      color: #57515e;
+      font-size: .875em;
+      vertical-align: baseline;
+    }
+
+    .resumo-propostas-item {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .resumo-propostas-item:first-child::before {
+      content: "—";
+      margin: 0 .4em;
+    }
+
+    .resumo-propostas-item + .resumo-propostas-item::before {
+      content: "·";
+      margin: 0 .4em;
+    }
+
+    .contador-integrantes {
+      align-self: flex-start;
+      flex: none;
+      margin-left: .4rem;
+      padding: .1rem .2rem;
+      background: #e2feff;
+      border: 1px solid #bbb;
+      border-radius: .3rem;
+      color: #333;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6em;
+    }
+
+    @media print {
+      .ferramentas-grupos {
+        display: none;
+      }
+      .estudante.estudante-localizado,
+      .proposta.proposta-localizada {
+        outline: 0;
+      }
     }
 
     .estrela {
@@ -168,21 +452,48 @@
 
 {% block content %}
 
-  {% if propostas %}
-
-    {% comment %} Estudantes sem escolhas de propostas de projetos{% endcomment %}
-    <div id="sem_proposta" style="display:none;">
-      <div id="proposta_vazia" class="sem_propostas imprimir_div" data-propostaid="-1" data-titulo="Estudantes sem escolhas de propostas de projetos" >
-        <div id="titulo-1" class="etiqueta_proposta">
-          <a target="_blank" rel="noopener noreferrer" class="ancora tip" data-tip="tip-1" style="color: #000062;">
-            <span class="titulo_proposta">{% lng "Estudantes sem escolhas de propostas de projetos" "Students without project proposal choices" %}</span>
-          </a>&nbsp;
-          <a class="ancora" style="color: darkblue;"></a>
+  <div class="ferramentas-grupos esconder">
+    <div class="acoes-ferramentas-grupos">
+      <form id="busca-grupos" class="busca-grupos" role="search">
+        <label for="busca-grupos-nome" id="busca-grupos-rotulo" class="sr-only">{% lng "Buscar estudante por nome" "Find student by name" %}</label>
+        <div class="busca-grupos-campo">
+          <i class="fas fa-search busca-grupos-lupa" aria-hidden="true"></i>
+          <input type="search" id="busca-grupos-nome" autocomplete="off" aria-describedby="busca-grupos-status"
+            role="combobox" aria-autocomplete="list" aria-controls="busca-grupos-sugestoes" aria-expanded="false">
+          <button type="submit" id="busca-grupos-localizar" disabled></button>
+          <ul id="busca-grupos-sugestoes" class="busca-grupos-sugestoes" role="listbox" aria-labelledby="busca-grupos-rotulo" hidden></ul>
         </div>
+        <div id="busca-grupos-status" class="small" role="status"></div>
+      </form>
+      <button type="button" class="btn btn-sm" id="proximo-desbalanceado" disabled>
+        {% lng "Próximo desbalanceado" "Next unbalanced group" %}
+        <span id="atalho-total-desbalanceadas" class="badge badge-light">0</span>
+      </button>
+      <div id="movimento-grupos" class="movimento-grupos small" hidden>
+        <span id="movimento-grupos-status" role="status">
+          <span lang="pt"></span><span lang="en" style="display:none;"></span>
+        </span>
+        <button type="button" id="desfazer-movimento" class="btn btn-link btn-sm p-0" hidden>
+          {% lng "Desfazer" "Undo" %}
+        </button>
       </div>
-      <br>
     </div>
+  </div>
 
+  <div id="sem_proposta"{% if not estudantes_sem_proposta %} style="display:none;"{% endif %}>
+    <div id="proposta_vazia" class="sem_propostas imprimir_div">
+      <div id="titulo-1" class="etiqueta_proposta">
+        <span class="titulo_proposta">{% lng "Estudantes sem alocação" "Unassigned students" %}</span>
+        <span class="contador-integrantes">
+          <i class="fas fa-users" aria-hidden="true"></i><span class="sr-only">{% lng "Estudantes" "Students" %}</span><span class="qtd-integrantes">{{ estudantes_sem_proposta|length }}</span>
+        </span>
+      </div>
+      {% include "administracao/cartoes_grupos.html" with cartoes=estudantes_sem_proposta only %}
+    </div>
+    <br>
+  </div>
+
+  {% if propostas %}
     {% for proposta in propostas %}   
 
     <div id="bas{{proposta.id}}" style="width: 100%; border-collapse:separate;">
@@ -196,60 +507,43 @@
          <b>Expectativas</b>: {{proposta.expectativas|linebreaks}}
          {% if proposta.recursos %}<br><b>Recursos</b>: {{proposta.recursos|linebreaks}}{% endif %}
          {% if proposta.observacoes %}<br><b>Observações</b>: {{proposta.observacoes|linebreaks}}{% endif %}">
-          <div style="width: 64px; text-align: center;">
-            <img class="logotipo_pequeno" 
-              {% if proposta.organizacao.logotipo %}
-                src="{{ proposta.organizacao.logotipo.url }}" alt="{{ proposta.organizacao.sigla }}"
-              {% elif proposta.organizacao %}
-                alt="{{ proposta.organizacao.sigla }}"
+          <div class="marca-proposta" aria-hidden="true">
+            <span class="sigla-proposta">
+              {% if proposta.organizacao %}
+                {{ proposta.organizacao.sigla|default:proposta.organizacao.nome|truncatechars:12 }}
               {% elif proposta.nome_organizacao %}
-                alt="{{ proposta.nome_organizacao }}"
+                {{ proposta.nome_organizacao|truncatechars:12 }}
+              {% else %}
+                —
               {% endif %}
-            >
+            </span>
+            {% if proposta.organizacao.logotipo %}
+              <img class="logotipo_pequeno logotipo-proposta" src="{{ proposta.organizacao.logotipo.url }}" alt="" hidden>
+            {% endif %}
           </div>
         </div>
 
         <div id="proposta{{proposta.id}}" class="proposta imprimir_div" 
-         data-propostaid="{{proposta.id}}" data-titulo="{{proposta.titulo|truncatechars:32}} ({{ proposta.organizacao.sigla }})"
+         data-propostaid="{{proposta.id|unlocalize}}" data-titulo="{{proposta.titulo|truncatechars:32}} ({{ proposta.organizacao.sigla }})"
          data-perfs="{% for curso in proposta.cursos %}{{curso.sigla_curta}}{% if not forloop.last %},{% endif %}{% endfor %}">
           <div id="titulo{{proposta.id}}" class="etiqueta_proposta imprimir_div">
 
             <a target="_blank" rel="noopener noreferrer" class="ancora tip imprimir" data-tip="tip{{proposta.id}}" href="{% url 'proposta_completa' proposta.id %}" style="font-weight: 500; color: #000062;">
             <div id="tip{{proposta.id}}" hidden="hidden">{% nospaces %}
                   {% for opcaop in proposta.opcao_set.all %}
-                    {% with alocacoes=opcaop.aluno.alocacao_set %}
-                      {% if alocacoes.count %}
-                        {% if opcaop.proposta == alocacoes.last.proposta %}
-                          <u>
-                          {% if opcaop.aluno %}
-                            {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
-                            {CR: {{opcaop.aluno.cr|floatformat:2}}}
-                            {% if opcaop.aluno.com_reprovacao %} &reg;{% endif %}
-                            |{% mede_aderencia opcaop.aluno proposta %}%|
-                          {% endif %}
-                          #{{ opcaop.prioridade }}
-                          </u>
-                        {% else %}
-                          {% if opcaop.aluno %}
-                            {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
-                            {CR: {{opcaop.aluno.cr|floatformat:2}}}
-                            {% if opcaop.aluno.com_reprovacao %} &reg;{% endif %}
-                            |{% mede_aderencia opcaop.aluno proposta %}%|
-                          {% endif %}
-                          #{{ opcaop.prioridade }}
-                        {% endif %}
-                      {% else %}
-                        {% if opcaop.aluno %}
-                          {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
-                          {CR: {{opcaop.aluno.cr|floatformat:2}}}
-                          {% if opcaop.aluno.com_reprovacao %} &reg;{% endif %}
-                          |{% mede_aderencia opcaop.aluno proposta %}%|
-                        {% endif %}
-                        #{{ opcaop.prioridade }}
-                      {% endif %}
-                      &#10140;&nbsp;<span class="atual{{opcaop.aluno.id}}"></span>
-                      <br>
-                    {% endwith %}
+                    {% if opcaop.alocado_na_proposta %}<u>{% endif %}
+                    {% if opcaop.aluno %}
+                      {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
+                      {CR: {{opcaop.aluno.cr|floatformat:2}}}
+                      {% if opcaop.aluno.reprovado_no_painel %} &reg;{% endif %}
+                      |{{opcaop.aderencia}}%|
+                    {% endif %}
+                    #{{opcaop.prioridade}}
+                    {% if opcaop.alocado_na_proposta %}</u>{% endif %}
+                    {% if not opcaop.tem_alocacao %}
+                      &#10140;&nbsp;<span class="atual{{opcaop.aluno_id}}"></span>
+                    {% endif %}
+                    <br>
                   {% empty %}
                     {% lng "Nenhum estudante escolheu essa proposta" "No student chose this proposal" %}
                   {% endfor %}
@@ -274,9 +568,14 @@
             {% else %}
               {% lng "PROBLEMA EM RECUPERAR ORGANIZAÇÃO DA PROPOSTA" "PROBLEM RETRIEVING PROPOSAL ORGANIZATION" %}
             {% endif %}
+            <span class="contador-integrantes">
+              <i class="fas fa-users" aria-hidden="true"></i>
+              <span class="sr-only">{% lng "Estudantes" "Students" %}</span>
+              <span class="qtd-integrantes">{{ proposta.cartoes_estudantes|length }}</span>
+            </span>
             <br>
           </div>
-
+          {% include "administracao/cartoes_grupos.html" with cartoes=proposta.cartoes_estudantes only %}
         </div>
 
         <div class="esconder" style="width: 2.75em; vertical-align:middle; margin-right: 6px; margin-left: 4px;"> {% comment %} width: 2.75em; para caber 4 cursos {% endcomment %}
@@ -363,23 +662,25 @@
     </b><br>
 
     <div class="custom-control custom-switch">
-      <input type="checkbox" class="custom-control-input esconder" id="balanceada" name="balanceada" checked onchange="escondePropostas()" />
+      <input type="checkbox" class="custom-control-input esconder" id="balanceada" name="balanceada" checked />
       <label class="custom-control-label" for="balanceada">
         {% lng "Propostas Balanceadas:" "Balanced Proposals:" %}
-        <span id="balanceadas">-</span>
+        <strong id="balanceadas">-</strong>
+        <span id="resumo-balanceadas" class="resumo-propostas" hidden></span>
       </label>
     </div>
 
     <div class="custom-control custom-switch">
-      <input type="checkbox" class="custom-control-input esconder" id="desbalanceada" name="desbalanceada" checked onchange="escondePropostas()" />
+      <input type="checkbox" class="custom-control-input esconder" id="desbalanceada" name="desbalanceada" checked />
       <label class="custom-control-label" for="desbalanceada">
         {% lng "Propostas Desbalanceadas:" "Unbalanced Proposals:" %}
-        <span id="desbalanceadas">-</span>
+        <strong id="desbalanceadas">-</strong>
+        <span id="resumo-desbalanceadas" class="resumo-propostas" hidden></span>
       </label>
     </div>
 
     <div class="custom-control custom-switch">
-      <input type="checkbox" class="custom-control-input" id="vazia" name="vazia" checked onchange="escondePropostas()" />
+      <input type="checkbox" class="custom-control-input" id="vazia" name="vazia" checked />
       <label class="custom-control-label" for="vazia">
         {% lng "Propostas Vazias:" "Empty Proposals:" %}
         <span id="vazias">-</span>
@@ -400,61 +701,70 @@
   
   <script>
 
-    function escondePropostas(){
+    function iniciarFiltrosGrupos() {
+      var filtros = $("#balanceada, #desbalanceada, #vazia");
+      var chave = "filterMontarGrupos";
+      var prazo = 60 * 60 * 1000;
+      var preferencias = {};
 
-        var propostas = $(".proposta");
-        for (var i = 0; i < propostas.length; i++) {
-          qtd_estudantes = $(propostas[i]).children("div").length - 1
-          if(qtd_estudantes == 0) {
-              // VAZIA
-              if($("#vazia").is(":checked")) {
-                $(propostas[i]).parent().show();
-              } else {
-                $(propostas[i]).parent().hide();
-              }
-          } else if(qtd_estudantes > 4 || qtd_estudantes < 3) {
-              // Desbalanceadas
-              if($("#desbalanceada").is(":checked")) {
-                $(propostas[i]).parent().show();
-              } else {
-                $(propostas[i]).parent().hide();
-              }
-          } else {
-              // Balanceadas
-              if($("#balanceada").is(":checked")) {
-                $(propostas[i]).parent().show();
-              } else {
-                $(propostas[i]).parent().hide();
-              }
-          }
+      try {
+        var item = JSON.parse(localStorage.getItem(chave));
+        if (item && Number.isFinite(item.expiry) && Date.now() - item.expiry <= prazo) {
+          preferencias = item.value || {};
+        } else if (item) {
+          localStorage.removeItem(chave);
         }
+      } catch (erro) {
+        // Os filtros usam os valores padrão se o armazenamento estiver indisponível.
+      }
 
+      filtros.each(function () {
+        var marcado = preferencias[this.id];
+        this.checked = typeof marcado === "boolean" ? marcado : this.defaultChecked;
+      });
+
+      filtros.on("change", function () {
+        var value = {};
+        filtros.each(function () { value[this.id] = this.checked; });
+        try {
+          localStorage.setItem(chave, JSON.stringify({value: value, expiry: Date.now()}));
+        } catch (erro) {
+          // A seleção continua valendo na página aberta.
+        }
+        escondePropostas();
+      });
+
+      escondePropostas();
+    }
+
+    function escondePropostas() {
+      var mostrarVazias = $("#vazia").prop("checked");
+      var mostrarBalanceadas = $("#balanceada").prop("checked");
+      var mostrarDesbalanceadas = $("#desbalanceada").prop("checked");
+      $(".proposta").each(function () {
+        var proposta = $(this);
+        var qtd = proposta.children(".estudante").length;
+        var localizado = proposta.hasClass("proposta-localizada") || proposta.children(".estudante-localizado").length > 0;
+        var mostrarCategoria = qtd === 0 ? mostrarVazias
+          : (qtd === 3 || qtd === 4 ? mostrarBalanceadas : mostrarDesbalanceadas);
+        proposta.parent().toggle(mostrarCategoria || localizado);
+      });
     }
 
     function cor_estudante(estudante, proposta) {
-      prioridades = estudante.data("prioridades")
-      var opcao = "X";
-      estudante.css("background-color", "#FF90B0");
-      if (prioridades !== undefined) {
-        for (var i = 0; i < prioridades.length; ++i) {
-          if(prioridades[i]==proposta) {
-            opcao = i+1;
-            if(i>4) { // passou da quinta opção
-              estudante.css("background-color", "orange");
-            } else {
-              estudante.css("background-color", "#F0F0F0");
-            }
-            break
-          }
-        }
-      }
+      var prioridades = estudante.data("prioridades");
+      var opcao = prioridades[proposta] || "X";
+      var cor = opcao === "X" ? "#FF90B0" : opcao > 5 ? "orange" : "#F0F0F0";
+      estudante.css("background-color", cor);
       var anterior = estudante.find(".opcao > span").html();
       estudante.find(".opcao > span").html(opcao);
 
       // Para colocar um alerta se o curso do estudante não está entre os perfis da proposta
-      var perfs = $("#proposta"+proposta).data("perfs").split(",");
-      var curso = estudante.find(".l_curso")
-      if(perfs.includes(curso.text())) {
+      var curso = estudante.find(".l_curso");
+      var perfs = $("#proposta" + proposta).attr("data-perfs") || "";
+      if (proposta === undefined) {
+        curso.css("background-color", "").attr("title", "");
+      } else if (perfs.split(",").includes(curso.text())) {
         curso.css("background-color", "#555555");
         curso.attr("title", "");
       } else {
@@ -475,398 +785,498 @@
     prioridade6m = 0;
     nao_definido = 0;
 
-    {% for estudante, opcoes in estudantes_opcoes %}
-      tmp_node = `
-      <div id="estudante{{estudante.id}}" draggable="true" class="estudante imprimir_div boxshadow" data-cr="{{estudante.cr}}"
-      data-prioridades="[{% for opcao in opcoes %}{{opcao.proposta.id}}{%if not forloop.last%},{%endif%}{% endfor %}]">
-      <span id="estr{{estudante.id}}" class="estrela">{% if estudante.estrela %}&#9733;{% endif %}</span>
-      <a target="_blank" rel="noopener noreferrer" style="display: inline; white-space: nowrap;"
-       data-toggle="tooltip" data-html="true" animation="true"
-       class="ancora tip imprimir" href="{% url 'estudante_detail' estudante.id %}" data-tip="tipe{{estudante.id}}">
-      <div id="tipe{{estudante.id}}" hidden="hidden">
-        {% for opcao in opcoes %}
-          <span class='tgt_cor{{opcao.proposta.id}}'>
-            <b>#{{ opcao.prioridade }} :</b>
-            [{{opcao.proposta.organizacao.nome}}] {{opcao.proposta.titulo}}
-            |{% mede_aderencia estudante opcao.proposta %}%|
-          </span><br>
-        {% empty %}
-          Estudante não escolheu opções de proposta de projetos<br>
-        {% endfor %}
-        <hr>
-        {% if estudante.user.observacoes %}
-        <b>OBSERVACÕES:</b><br>
-        {{estudante.user.observacoes|linebreaks}}<br>{% endif %}
-        {% if estudante.trabalhou %}
-        <b>Você já trabalhou/trabalha/estagiou/estagia/empreende em alguma empresa?</b><br>
-        {{estudante.trabalhou|linebreaks}}<br>{% endif %}
-        {% if estudante.atividades %}
-        <b>Você já participou de alguma entidade estudantil/IC/IT/Ninja/etc ou atividades sociais?</b><br>
-        {{estudante.atividades|linebreaks}}<br>{% endif %}
-        {% if estudante.familia %}
-        <b>Você possui familiares em alguma empresa que está aplicando? Ou empresa concorrente direta?</b><br>
-        {{estudante.familia|linebreaks}}<br>{% endif %}
-      </div>
-      <span id="nome{{estudante.id}}">{{estudante.user.get_full_name}}</span></a>
-      <span class="l_curso">{{estudante.curso2.sigla_curta}}</span>
-      <span class="texto-longo esconder">CR:&nbsp;</span><span class="texto-curto esconder"></span><span class="esconder">{{estudante.cr|floatformat:2}}</span>{% if estudante.com_reprovacao %}<span class="esconder text-danger fw-bold"> &reg;</span>{% endif %}
-      <div class="opcao imprimir_div"><div class="texto-longo">opção </div><div class="texto-curto">op</div>#<span>{% if opcoes %}1{% else %}?{% endif %}</span></div>
-      </div>
-      `
-      
-      {% if estudante.pre_alocacao %}
-        if($("#proposta{{estudante.pre_alocacao.id}}").length == 0) { // proposta nao existe
-          $("#proposta_vazia").append(tmp_node);
-          $("#sem_proposta").show();
-        } else {
-          $("#proposta{{estudante.pre_alocacao.id}}").append(tmp_node);
-        }
-      {% else %}
-        {% if not opcoes %} {% comment %} Ligar aba de estudantes sem propostas {% endcomment %}
-          $("#sem_proposta").show();
-        {% endif %}
-        if($("#proposta{{opcoes.0.proposta.id}}").length == 0) { // proposta nao existe
-          $("#proposta_vazia").append(tmp_node);
-          $("#sem_proposta").show();
-        } else {
-          $("#proposta{{opcoes.0.proposta.id}}").append(tmp_node); // primeira opção, que se torna padrão
-        }
-      {% endif %}
-
-      var proposta = "";
-      {% if estudante.pre_alocacao %}
-        
-        opcao = cor_estudante($("#estudante{{estudante.id}}"), {{estudante.pre_alocacao.id}})
-
-        // Para o gráfico
-        if(opcao[1] == "X") nao_definido += 1;
-        else if(opcao[1] == 1) prioridade1 += 1;
-        else if(opcao[1] == 2) prioridade2 += 1;
-        else if(opcao[1] == 3) prioridade3 += 1;
-        else if(opcao[1] == 4) prioridade4 += 1;
-        else if(opcao[1] == 5) prioridade5 += 1;
-        else prioridade6m += 1;
-
-        proposta = $("#proposta{{estudante.pre_alocacao.id}}").data("titulo");
-        $(".atual{{estudante.id}}").each(function(i, obj) {
-          if($(this).parent().closest("div").attr("id").slice(3) == "{{estudante.pre_alocacao.id}}"){
-            $(this).html("<u>" + proposta + " #" + opcao[1] + "</u>");
-          } else {
-            $(this).html(proposta + " #" + opcao[1]);
-          }
-        });
-
-      {% else %}
-        // Se não pre alocado, vai para opcao 1.
-        prioridade1 += 1;
-
-        if($("#proposta{{opcoes.0.proposta.id}}").length == 0) { // proposta nao existe
-          $(".atual{{estudante.id}}").html("proposta não esta disponível!");
-        } else {
-          proposta = $("#proposta{{opcoes.0.proposta.id}}").data("titulo");
-          $(".atual{{estudante.id}}").each(function(i, obj) {
-            if($(this).parent().closest('div').attr('id').slice(3) == "{{opcoes.0.proposta.id}}"){
-              $(this).html("<u>"+proposta+"</u>");
-            } else {
-              $(this).html(proposta);
-            }
-          });
-        }
-
-      {% endif %}
-      
-      count_alunos += 1;
-
-    {% endfor %}
-    
     </script>
 
     {% comment %} Mostra gráfico de proporção de prioridades {% endcomment %}
     {% include "grafico_prioridades.html" %}
-    
+
     <script>
 
-      // Atualiza a cor dentro do tooltip
-      $(document).on("inserted.bs.tooltip", function(e) {
-        var propostas = Array.from(document.querySelectorAll(".proposta"));
-        propostas.forEach(function(prop) {
-            var qtd = prop.children.length - 1;
-            var propostaId = $(prop).data("propostaid");
-            if(qtd == 0) {
-              $(".tooltip-inner .tgt_cor"+propostaId).css("color", "darkred");
-            } else if(qtd < 3) {
-              $(".tooltip-inner .tgt_cor"+propostaId).css("color", "orange");
-            } else if(qtd == 3) {
-              $(".tooltip-inner .tgt_cor"+propostaId).css("color", "goldenrod");
-            } else if(qtd == 4) {
-              $(".tooltip-inner .tgt_cor"+propostaId).css("color", "green");
-            } else {
-              $(".tooltip-inner .tgt_cor"+propostaId).css("color", "blue");
-            }
+      $(document).on("inserted.bs.tooltip", ".tip[data-tip]", function () {
+        var tooltip = document.getElementById(this.getAttribute("aria-describedby"));
+        $(tooltip).find("span[class^='tgt_cor']").each(function () {
+          var qtd = $("#proposta" + this.className.slice(7)).children(".estudante").length;
+          this.style.color = ["darkred", "orange", "orange", "goldenrod", "green"][qtd] || "blue";
         });
-
       });
 
-      function update_tips() {
-        $(".tip").each(function () {
-            $(this).tooltip(
-            {html: true}).attr("data-original-title", $("#" + $(this).data("tip")).html());
+      function atualizarTooltipEstudante(estudante, destino, texto) {
+        $(".atual" + estudante[0].id.slice(9)).each(function () {
+          var atual = $(this).empty();
+          if (atual.closest(".proposta")[0] === destino[0]) {
+            atual.append($("<u>").text(texto));
+          } else {
+            atual.text(texto);
+          }
         });
       }
-    
+
       var $draggedItem;
+      var destinoEmPrevia = null;
+      var propostaLocalizada = null;
+      var ultimoMovimento = null;
+      var movimentoEmCurso = false;
+      var podeSalvarMovimento = {{ user.eh_admin|yesno:"true,false" }};
+
+      function iniciarBuscaGrupos() {
+        var formulario = document.getElementById("busca-grupos");
+        var campo = document.getElementById("busca-grupos-nome");
+        var botao = document.getElementById("busca-grupos-localizar");
+        var status = document.getElementById("busca-grupos-status");
+        var lista = document.getElementById("busca-grupos-sugestoes");
+        var resultados = [];
+        var indice = -1;
+        var sugestaoAtiva = -1;
+
+        function normalizar(texto) {
+          return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        }
+
+        var estudantes = Array.from(document.querySelectorAll(".nome-estudante"), function (elemento) {
+          var nome = elemento.textContent.trim();
+          return {nome: nome, chave: normalizar(nome), cartao: elemento.closest(".estudante")};
+        }).sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
+
+        function atualizarStatus() {
+          var idioma = localStorage.getItem("lingua") || navigator.language;
+          var ingles = !idioma.startsWith("pt");
+          campo.placeholder = ingles ? "Find student by name" : "Buscar estudante por nome";
+          botao.textContent = indice >= 0 && resultados.length > 1
+            ? (ingles ? "Next" : "Próximo")
+            : (ingles ? "Find" : "Localizar");
+          botao.disabled = resultados.length === 0;
+
+          if (indice >= 0) {
+            status.textContent = (indice + 1) + (ingles ? " of " : " de ") + resultados.length + " · " + resultados[indice].nome;
+          } else if (resultados.length > 0) {
+            status.textContent = ingles
+              ? resultados.length + (resultados.length === 1 ? " student found" : " students found")
+              : resultados.length + (resultados.length === 1 ? " estudante encontrado" : " estudantes encontrados");
+          } else {
+            status.textContent = campo.value.trim() ? (ingles ? "No student found" : "Nenhum estudante encontrado") : "";
+          }
+        }
+
+        function abrirSugestoes() {
+          if (resultados.length > 0) {
+            lista.hidden = false;
+            campo.setAttribute("aria-expanded", "true");
+          }
+        }
+
+        function fecharSugestoes() {
+          if (sugestaoAtiva >= 0) {
+            lista.children[sugestaoAtiva].setAttribute("aria-selected", "false");
+            sugestaoAtiva = -1;
+          }
+          lista.hidden = true;
+          campo.setAttribute("aria-expanded", "false");
+          campo.removeAttribute("aria-activedescendant");
+        }
+
+        function localizar(proximoIndice) {
+          fecharSugestoes();
+          if (indice >= 0) resultados[indice].cartao.classList.remove("estudante-localizado");
+          indice = proximoIndice;
+          var cartao = resultados[indice].cartao;
+          cartao.classList.add("estudante-localizado");
+          escondePropostas();
+          cartao.scrollIntoView({block: "center"});
+          atualizarStatus();
+        }
+
+        campo.addEventListener("input", function () {
+          var busca = normalizar(campo.value);
+          var termos = busca.split(/\s+/);
+          fecharSugestoes();
+          if (indice >= 0) {
+            resultados[indice].cartao.classList.remove("estudante-localizado");
+            escondePropostas();
+          }
+          resultados = busca ? estudantes.filter(function (estudante) {
+            return termos.every(function (termo) { return estudante.chave.includes(termo); });
+          }) : [];
+          indice = -1;
+          lista.replaceChildren(...resultados.map(function (estudante, posicao) {
+            var item = document.createElement("li");
+            item.id = lista.id + "-" + posicao;
+            item.setAttribute("role", "option");
+            item.setAttribute("aria-selected", "false");
+            item.dataset.indice = posicao;
+            item.textContent = estudante.nome;
+            return item;
+          }));
+          abrirSugestoes();
+          atualizarStatus();
+        });
+
+        campo.addEventListener("keydown", function (evento) {
+          if (evento.isComposing) return;
+          if (evento.key === "Tab" || (evento.key === "Escape" && !lista.hidden)) {
+            if (evento.key === "Escape") evento.preventDefault();
+            fecharSugestoes();
+          } else if (evento.key === "Enter" && sugestaoAtiva >= 0) {
+            evento.preventDefault();
+            localizar(sugestaoAtiva);
+          } else if ((evento.key === "ArrowDown" || evento.key === "ArrowUp") && resultados.length) {
+            evento.preventDefault();
+            abrirSugestoes();
+            var descendo = evento.key === "ArrowDown";
+            if (sugestaoAtiva >= 0) {
+              lista.children[sugestaoAtiva].setAttribute("aria-selected", "false");
+              sugestaoAtiva = Math.max(0, Math.min(resultados.length - 1, sugestaoAtiva + (descendo ? 1 : -1)));
+            } else {
+              sugestaoAtiva = descendo ? 0 : resultados.length - 1;
+            }
+            var item = lista.children[sugestaoAtiva];
+            item.setAttribute("aria-selected", "true");
+            campo.setAttribute("aria-activedescendant", item.id);
+            item.scrollIntoView({block: "nearest"});
+          }
+        });
+
+        lista.addEventListener("mousedown", function (evento) {
+          if (evento.target.closest('[role="option"]')) evento.preventDefault();
+        });
+        lista.addEventListener("click", function (evento) {
+          var item = evento.target.closest('[role="option"]');
+          if (item) {
+            campo.focus({preventScroll: true});
+            localizar(Number(item.dataset.indice));
+          }
+        });
+        document.addEventListener("pointerdown", function (evento) {
+          if (!formulario.contains(evento.target)) fecharSugestoes();
+        });
+
+        formulario.addEventListener("submit", function (evento) {
+          evento.preventDefault();
+          if (resultados.length) localizar((indice + 1) % resultados.length);
+        });
+
+        document.addEventListener("languageChanged", atualizarStatus);
+        atualizarStatus();
+      }
 
       $(document).ready(function() {
 
         $(document).on("dragstart", ".estudante", dragging);
         $(document).on("dragend", ".estudante", draggingEnded);
         $(document).on("dblclick", ".estudante", estrela);
-        $(document).on("dragenter", ".proposta", preventDefault);
-        $(document).on("dragover", ".proposta", preventDefault);
-        $(document).on("drop", ".proposta", dropAluno);
-
-        $(window).on("unload", salvar_estado );
-
-        // ORDENA CRs por Projeto
-        $(".proposta").each(function(index, element) {
-          ordenaCR($(this), "div");
+        $(document).on("dragenter dragover", ".proposta, #proposta_vazia", preverDestino);
+        $(document).on("dragleave", ".proposta, #proposta_vazia", sairDoDestino);
+        $(document).on("drop", ".proposta, #proposta_vazia", dropAluno);
+        $("#proximo-desbalanceado").on("click", localizarProximaDesbalanceada);
+        $("#desfazer-movimento").on("click", function () {
+          if (ultimoMovimento) moverEstudante(ultimoMovimento.estudante, ultimoMovimento.origem, true);
         });
 
+        $(".estudante").each(function () {
+          var estudante = $(this);
+          var destino = estudante.parent();
+          var proposta = destino.data("propostaid");
+          var prioridade = proposta === undefined ? "X" : cor_estudante(estudante, proposta)[1];
+          if (prioridade === "X") nao_definido += 1;
+          else if (prioridade === 1) prioridade1 += 1;
+          else if (prioridade === 2) prioridade2 += 1;
+          else if (prioridade === 3) prioridade3 += 1;
+          else if (prioridade === 4) prioridade4 += 1;
+          else if (prioridade === 5) prioridade5 += 1;
+          else prioridade6m += 1;
+          if (proposta !== undefined) {
+            atualizarTooltipEstudante(estudante, destino, destino.data("titulo") + " #" + prioridade);
+          }
+          count_alunos += 1;
+        });
+
+        $(".proposta").each(function () { colorir_proposta($(this)); });
+        $(".logotipo-proposta").one("load", mostrarLogotipoProposta).each(mostrarLogotipoProposta);
+        atualizar_count_propostas();
+        iniciarFiltrosGrupos();
+        iniciarBuscaGrupos();
         mostra_grafico();
-        update_tips();
+        $(document.body).tooltip({
+          selector: ".tip[data-tip]",
+          html: true,
+          title: function () {
+            var conteudo = document.getElementById(this.dataset.tip);
+            return conteudo ? conteudo.innerHTML : "";
+          }
+        });
+      });
 
-    });
-
-    function ordenaCR(parent, childSelector) {
-      var items = parent.children(childSelector).sort(function(a, b) {
-          var obj1 = $(a).data("cr");
-          var obj2 = $(b).data("cr");
-          return (obj2 < obj1) ? -1 : (obj2 > obj1) ? 1 : 0;
+    function ordenaCR(parent) {
+      var items = parent.children(".estudante").sort(function(a, b) {
+        return $(b).data("cr") - $(a).data("cr");
       });
       parent.append(items);
     }
 
-    function salvar_estado() {
-      return "SALVAR ESTADO!";
+    function atualizarResumoPropostas(categoria, contagens) {
+      var tamanhos = Object.entries(contagens);
+      var total = tamanhos.reduce((soma, [, quantidade]) => soma + quantidade, 0);
+      var ingles = localStorage.getItem("lingua") === "en";
+      var resumo = $("#resumo-" + categoria).empty().prop("hidden", total === 0);
+      $("#" + categoria).text(total);
+
+      tamanhos.forEach(function ([tamanho, quantidade]) {
+        var pt = " com " + tamanho + (tamanho === "1" ? " estudante" : " estudantes");
+        var en = " with " + tamanho + (tamanho === "1" ? " student" : " students");
+        resumo.append($("<span>", {class: "resumo-propostas-item"}).append(
+          $("<strong>").text(quantidade),
+          $("<span>", {lang: "pt", text: pt}).toggle(!ingles),
+          $("<span>", {lang: "en", text: en}).toggle(ingles)
+        ));
+      });
     }
-    
-    // Função para somar valores de um objeto
-    const sumValues = obj => Object.values(obj).reduce((a, b) => a + b, 0);
 
     function atualizar_count_propostas() {
 
       var balanceadas = {};
       var desbalanceadas = {};
       var vazias = 0;
+      var totalDesbalanceadas = 0;
       
       var propostas = Array.from(document.querySelectorAll(".proposta"));
       propostas.forEach(function(prop) {
-          var qtd = prop.children.length - 1;
+          var qtd = $(prop).children(".estudante").length;
           if(qtd == 0) vazias++;
-          else if(qtd > 4 || qtd < 3) {
+          else if(grupoDesbalanceado(qtd)) {
               desbalanceadas[qtd] = (desbalanceadas[qtd] || 0) + 1;
+              totalDesbalanceadas++;
           } else {
               balanceadas[qtd] = (balanceadas[qtd] || 0) + 1;
           }
       });
 
-      // Atualiza os valores de desbalanceadas
-      val = sumValues(desbalanceadas);
-      $("#desbalanceadas").html("<b>" + val + "</b>");
-      if (val > 0) {
-        var texto = "";
-        texto += "<span style='display:inline-block;'> &nbsp;[ ";
-        Object.keys(desbalanceadas).sort().forEach(function(key, i) {
-          if (i != 0) {texto += " | ";}
-          texto += desbalanceadas[key] + "x : " + key + " estudante" + (key > 1 ? "s" : "");
-        });
-        texto += " ]</span>";
-        $("#desbalanceadas").append(texto);
-      }
-
-      // Atualiza os valores de balanceadas
-      val = sumValues(balanceadas);
-      $("#balanceadas").html("<b>" + val + "</b>");
-      if (val > 0) {
-        var texto = "";
-        texto += "<span style='display:inline-block;'> &nbsp;[ ";
-        Object.keys(balanceadas).sort().forEach(function(key, i) {
-          if (i != 0) {texto += " | ";}
-          texto += balanceadas[key] + "x : " + key + " estudante" + (key > 1 ? "s" : "");
-        });
-        texto += " ]</span>";
-        $("#balanceadas").append(texto);
-      }
-
-      // Atualiza os valores de balanceadas
+      atualizarResumoPropostas("balanceadas", balanceadas);
+      atualizarResumoPropostas("desbalanceadas", desbalanceadas);
       $("#vazias").html("<b>" + vazias + "</b>");
+      $("#atalho-total-desbalanceadas").text(totalDesbalanceadas);
+      $("#proximo-desbalanceado").prop("disabled", totalDesbalanceadas === 0);
 
+      if (propostaLocalizada) {
+        var localizada = $(propostaLocalizada);
+        if (localizada.hasClass("proposta-localizada") && !grupoDesbalanceado(localizada.children(".estudante").length)) {
+          localizada.removeClass("proposta-localizada");
+          escondePropostas();
+        }
+      }
     }
 
-    function colorir_proposta(target) {
-        qtd_estudantes = $(target).children("div").length - 1
-        if(qtd_estudantes == 0) {
-            $(target).css("background-color", "tomato");
-            $(target).parent().css("opacity", "0.4");
-        } else if(qtd_estudantes > 4 || qtd_estudantes < 3) {
-            $(target).css("background-color", "yellow");
-            $(target).parent().css("opacity", "1.0");
-        }
-        else {
-            $(target).css("background-color", "lime");
-            $(target).parent().css("opacity", "1.0");
-        }
-        atualizar_count_propostas();
+    function grupoDesbalanceado(qtd) {
+      return qtd > 0 && (qtd < 3 || qtd > 4);
     }
 
-    var observer_proposta = new MutationObserver(function(mutations) {
-        var propostas_afetadas = new Set();
-        mutations.forEach(function(mutation) {
-            propostas_afetadas.add($(mutation.target).closest(".proposta")[0]);
-        });
-        propostas_afetadas.forEach(function(proposta) {
-            colorir_proposta(proposta);
-        });
-    });
+    function localizarProximaDesbalanceada() {
+      var propostas = $(".proposta").toArray();
+      var inicio = propostas.indexOf(propostaLocalizada) + 1;
+      var proxima = propostas.slice(inicio).concat(propostas.slice(0, inicio)).find(function (proposta) {
+        return grupoDesbalanceado($(proposta).children(".estudante").length);
+      });
+      if (!proxima) return;
 
-    var config = { 
-        childList: true
-    };
+      $(propostaLocalizada).removeClass("proposta-localizada");
+      propostaLocalizada = proxima;
+      $(proxima).addClass("proposta-localizada");
+      escondePropostas();
+      proxima.scrollIntoView({block: "center"});
+    }
 
-    $(".proposta").each(function(i, proposta) {
-        observer_proposta.observe(proposta, config);
-    });
+    function atualizarContadorIntegrantes(grupo) {
+      var qtd = grupo.children(".estudante").length;
+      grupo.children(".etiqueta_proposta").find(".qtd-integrantes").text(qtd);
+      return qtd;
+    }
 
-    function send_update(estudante, proposta) {
+    function colorir_proposta(proposta) {
+      var qtd = atualizarContadorIntegrantes(proposta);
+      var cor = qtd === 0 ? "tomato" : qtd === 3 || qtd === 4 ? "lime" : "yellow";
+      proposta.css("background-color", cor);
+      proposta.parent().css("opacity", qtd === 0 ? 0.4 : 1);
+    }
+
+    function mostrarLogotipoProposta() {
+      if (!this.complete || this.naturalWidth === 0) return;
+      $(this).prop("hidden", false).siblings(".sigla-proposta").prop("hidden", true);
+    }
+
+    function mostrarMovimento(pt, en, erro) {
+      var aviso = $("#movimento-grupos");
+      aviso.find('[lang="pt"]').first().text(pt).attr("title", pt);
+      aviso.find('[lang="en"]').first().text(en).attr("title", en);
+      aviso.toggleClass("erro-movimento", Boolean(erro)).prop("hidden", false);
+      $("#desfazer-movimento").prop("hidden", !ultimoMovimento || movimentoEmCurso);
+    }
+
+    function definirMovimentoEmCurso(ativo) {
+      movimentoEmCurso = ativo;
+      $('button[name="limpar"], button[name="fechar"], #propor').prop("disabled", ativo);
+    }
+
+    function moverEstudante(estudante, destino, desfazendo) {
+      var origem = estudante.parent();
+      if (movimentoEmCurso || origem[0] === destino[0]) return;
+
+      var nome = estudante.find(".nome-estudante").text();
+      var titulo = destino.find(".titulo_proposta").first();
+      var destinoPt = titulo.find('[lang="pt"]').text() || titulo.text();
+      var destinoEn = titulo.find('[lang="en"]').text() || titulo.text();
+
+      function confirmarMovimento() {
+        aplicarMovimento(estudante, origem, destino);
+        ultimoMovimento = desfazendo ? null : {estudante: estudante, origem: origem};
+        definirMovimentoEmCurso(false);
+        var pt = desfazendo ? "Movimento de " + nome + " desfeito." : nome + " foi movido para " + destinoPt + ".";
+        var en = desfazendo ? "Move for " + nome + " undone." : nome + " moved to " + destinoEn + ".";
+        mostrarMovimento(
+          pt + (podeSalvarMovimento ? " Alteração salva." : " Simulação."),
+          en + (podeSalvarMovimento ? " Change saved." : " Simulation.")
+        );
+      }
+
+      function falhaMovimento(resposta) {
+        definirMovimentoEmCurso(false);
+        if (resposta && resposta.status === 409) {
+          if (ultimoMovimento && ultimoMovimento.estudante[0] === estudante[0]) ultimoMovimento = null;
+          mostrarMovimento(
+            "A alocação deste estudante mudou. Atualize a página para ver o estado atual.",
+            "This student's assignment changed. Refresh the page to see the current assignment.",
+            true
+          );
+        } else {
+          mostrarMovimento(
+            "Não foi possível confirmar a movimentação. Atualize a página para conferir a alocação.",
+            "The move could not be confirmed. Refresh the page to check the assignment.",
+            true
+          );
+        }
+      }
+
+      if (!podeSalvarMovimento) {
+        confirmarMovimento();
+        return;
+      }
+
+      definirMovimentoEmCurso(true);
+      mostrarMovimento("Salvando movimentação…", "Saving move…");
       $.ajax({
         url: "{% url 'pre_alocar_estudante' %}",
         method: "POST",
         headers: {"X-CSRFToken": "{{ csrf_token }}", "X-Requested-With": "XMLHttpRequest"},
-        data: {
-          "estudante": estudante,
-          "proposta": proposta,
-        },
+        data: {estudante: estudante[0].id, origem: origem[0].id, proposta: destino[0].id},
         dataType: "JSON",
-        success: function(data) {},
-        {% include "ajax_error_function.js" %}
+        success: function (dados) {
+          if (dados.atualizado) confirmarMovimento();
+          else falhaMovimento();
+        },
+        error: falhaMovimento
       });
     }
 
-  
-    // Caso estudante seja movido para proposta
+    function aplicarMovimento(estudante, origem, destino) {
+      estudante.appendTo(destino);
+      ordenaCR(destino);
+      if (origem.hasClass("proposta")) colorir_proposta(origem);
+      if (destino.hasClass("proposta")) colorir_proposta(destino);
+      if (origem.is("#proposta_vazia") || destino.is("#proposta_vazia")) {
+        atualizarContadorIntegrantes($("#proposta_vazia"));
+      }
+      $("#sem_proposta").toggle($("#proposta_vazia .estudante").length > 0);
+      atualizar_count_propostas();
+      if (estudante.hasClass("estudante-localizado")) escondePropostas();
+
+      var opcoes = cor_estudante(estudante, destino.data("propostaid"));
+      atualizarGraficoMovimento(opcoes[0], opcoes[1]);
+
+      var titulo = destino.data("titulo") || destino.find(".titulo_proposta").text().trim();
+      atualizarTooltipEstudante(estudante, destino, titulo);
+    }
+
+    function atualizarGraficoMovimento(anterior, atual) {
+      var contagens = [prioridade1, prioridade2, prioridade3, prioridade4, prioridade5, prioridade6m];
+      [anterior, atual].forEach(function (prioridade, indice) {
+        var delta = indice === 0 ? -1 : 1;
+        if (!prioridade || prioridade === "X") {
+          nao_definido += delta;
+        } else {
+          contagens[Math.min(Number(prioridade), 6) - 1] += delta;
+        }
+      });
+      [prioridade1, prioridade2, prioridade3, prioridade4, prioridade5, prioridade6m] = contagens;
+
+      var validos = count_alunos - nao_definido;
+      if (!window.myPie) return;
+      window.myPie.data.datasets[0].data = contagens;
+      window.myPie.data.labels = contagens.map(function (quantidade, indice) {
+        var rotulo = indice === 5 ? "#>=6" : "#" + (indice + 1);
+        var porcentagem = validos ? Math.floor(100 * quantidade / validos) : 0;
+        return rotulo + " [" + porcentagem + "%]";
+      });
+      texto_a_ser_exibido = validos ? "" : "Sem estudantes com opções válidas!";
+      window.myPie.update();
+    }
+
     function dropAluno(e) {
-      
-      if($draggedItem) {
-        var target = $(e.target);
-        var final_target = null;
+      if (!$draggedItem) return;
+      e.preventDefault();
+      var estudante = $draggedItem;
+      draggingEnded();
+      moverEstudante(estudante, $(e.currentTarget), false);
+    }
 
-        if (target.hasClass("proposta")) {
-          final_target = target;
-        } else if (target.hasClass("etiqueta_proposta") || target.hasClass("estudante") ) {
-          final_target = target.parent();
-        } else if (target.hasClass("ancora")) {
-          final_target = target.parent().parent();
-        } else if (target.hasClass("titulo_proposta")) {
-          final_target = target.parent().parent().parent();
-        }
-        
-        if(final_target != null) {
-          $draggedItem.detach();
-          $draggedItem.appendTo(final_target);
-          send_update($draggedItem[0].id, final_target[0].id)
-          
-          ordenaCR(final_target, "div");
+    function limparPreviaDestino() {
+      if (!destinoEmPrevia) return;
+      var destino = $(destinoEmPrevia);
+      destino.removeClass("alvo-movimento alvo-completo alvo-excedido");
+      destino.children(".etiqueta_proposta").find(".contador-integrantes").removeAttr("data-previsao");
+      destinoEmPrevia = null;
+    }
 
-          opcao = cor_estudante($draggedItem, final_target.data("propostaid"))
+    function preverDestino(e) {
+      if (!$draggedItem || movimentoEmCurso) return;
+      e.preventDefault();
+      var destino = $(e.currentTarget);
+      if (destino[0] === destinoEmPrevia) return;
 
-          // Para o gráfico
-          if(opcao[0] == "X" || opcao[0] == undefined ) nao_definido -= 1;
-          else if(opcao[0] == 1) prioridade1 -= 1;
-          else if(opcao[0] == 2) prioridade2 -= 1;
-          else if(opcao[0] == 3) prioridade3 -= 1;
-          else if(opcao[0] == 4) prioridade4 -= 1;
-          else if(opcao[0] == 5) prioridade5 -= 1;
-          else prioridade6m -= 1;
+      limparPreviaDestino();
+      if (!destino.hasClass("proposta") || destino[0] === $draggedItem.parent()[0]) return;
 
-          if(opcao[1] == "X" || opcao[1] == undefined ) nao_definido += 1;
-          else if(opcao[1] == 1) prioridade1 += 1;
-          else if(opcao[1] == 2) prioridade2 += 1;
-          else if(opcao[1] == 3) prioridade3 += 1;
-          else if(opcao[1] == 4) prioridade4 += 1;
-          else if(opcao[1] == 5) prioridade5 += 1;
-          else prioridade6m += 1;
+      destinoEmPrevia = destino[0];
+      var prevista = destino.children(".estudante").length + 1;
+      destino.addClass("alvo-movimento")
+        .toggleClass("alvo-completo", prevista === 3 || prevista === 4)
+        .toggleClass("alvo-excedido", prevista > 4);
+      destino.children(".etiqueta_proposta").find(".contador-integrantes").attr("data-previsao", prevista);
+    }
 
-          dados = [
-            prioridade1,
-            prioridade2,
-            prioridade3,
-            prioridade4,
-            prioridade5,
-            prioridade6m,
-          ];
-
-          var diff = (count_alunos - nao_definido)*0.01;
-          if(diff == 0) {diff=1.0;} // Evita divisão por zero
-
-          labels = [
-            "#1 ["+parseInt(prioridade1/diff)+"%]",
-            "#2 ["+parseInt(prioridade2/diff)+"%]",
-            "#3 ["+parseInt(prioridade3/diff)+"%]",
-            "#4 ["+parseInt(prioridade4/diff)+"%]",
-            "#5 ["+parseInt(prioridade5/diff)+"%]",
-            "#>=6 ["+parseInt(prioridade6m/diff)+"%]"
-          ]
-
-          window.myPie.data.datasets[0].data = dados;
-          window.myPie.data.labels = labels;
-          
-          if(count_alunos <= nao_definido){
-            texto_a_ser_exibido = "Sem estudantes com opções válidas!";
-          } else{
-            texto_a_ser_exibido = "";
-          }
-          
-          window.myPie.update();
-
-          atual = "atual" + $draggedItem[0].id.slice(9)
-          proposta = final_target.data("titulo");
-
-          $("."+atual).each(function(i, obj) {
-            const $obj = $(this);
-            const parentProposta = $obj.closest(".proposta").attr("id");
-            const targetProposta = final_target.attr("id");
-            
-            if (parentProposta && targetProposta && parentProposta.slice(3) === targetProposta.slice(8)) {
-              $obj.html("<u>" + proposta + "</u>");
-            } else {
-              $obj.html(proposta);
-            }
-          });
-          update_tips();
-
-        }
-
+    function sairDoDestino(e) {
+      if (e.currentTarget === destinoEmPrevia && !e.currentTarget.contains(e.relatedTarget)) {
+        limparPreviaDestino();
       }
     }
 
     function dragging(e) {
-      var target = $(e.target);
-      if (target.hasClass("estudante")) {
-        $draggedItem = target;
-        $draggedItem.addClass("dragging");
-      } else if (target.parent().hasClass("estudante")) {
-        $draggedItem = target.parent();
-        $draggedItem.addClass("dragging");
-      }
-    }
-
-    function draggingEnded(e) {
-        $draggedItem.removeClass("dragging");
-        $draggedItem = null
-    }
-
-    function preventDefault(e) {
+      if (movimentoEmCurso) {
         e.preventDefault();
+        return;
+      }
+      $draggedItem = $(e.currentTarget).addClass("dragging");
+      var transferencia = e.originalEvent && e.originalEvent.dataTransfer;
+      if (transferencia) {
+        transferencia.effectAllowed = "move";
+        transferencia.setData("text/plain", $draggedItem[0].id);
+      }
+      $("#sem_proposta").show();
+    }
+
+    function draggingEnded() {
+      limparPreviaDestino();
+      if ($draggedItem) {
+        $draggedItem.removeClass("dragging");
+        $draggedItem = null;
+        $("#sem_proposta").toggle($("#proposta_vazia .estudante").length > 0);
+      }
     }
 
     function estrela_estudante(estudante, estado) {

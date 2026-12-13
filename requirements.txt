@@ -60,6 +60,7 @@ google-auth-oauthlib==1.2.2  # biblioteca para autenticação com Google APIs
 googleapis-common-protos==1.56.3  # biblioteca para comunicação com Google APIs
 
 # Outros
+PuLP==2.6.0  # otimização inteira para montagem de grupos, com CBC
 bleach==4.1.0  # Para limpar o HTML
 hashids==1.3.1  # geração de hashids
 icalendar==4.0.4  # manipulação de arquivos icalendar

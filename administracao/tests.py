@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
+from administracao.alocacao_grupos import ESCALA_PONTOS, otimizar_grupos
 from administracao.models import TextgraderAccessLog
 
 
@@ -49,3 +50,39 @@ class PrepararTextgraderTests(SimpleTestCase):
         with self.assertRaises(CommandError):
             call_command("preparar_textgrader", stdout=StringIO())
         self.connection.cursor.assert_not_called()
+
+
+class OtimizarGruposTests(SimpleTestCase):
+    def resolver(self, pontos, vagas):
+        pontos = {par: (nota * ESCALA_PONTOS, curso) for par, (nota, curso) in pontos.items()}
+        with patch("administracao.alocacao_grupos._carregar_preferencias", return_value=(pontos, vagas)):
+            return otimizar_grupos([], []).alocacoes
+
+    def test_considera_disputa_por_estudante_entre_propostas(self):
+        pontos = {
+            (1, 1): (100, None),
+            (1, 2): (84, None),
+            (2, 1): (100, None),
+            (3, 1): (100, None),
+            (4, 1): (100, None),
+            (5, 2): (100, None),
+            (6, 2): (100, None),
+        }
+        vagas = {1: [set()] * 4, 2: [set()] * 4}
+        self.assertEqual(self.resolver(pontos, vagas), {1: 2, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2})
+
+    def test_perfil_de_curso_ocupa_uma_vaga_por_estudante(self):
+        pontos = {
+            (aluno, 1): (100, curso)
+            for aluno, curso in enumerate([1, 1, 1, 1, 2, 3, 4], start=1)
+        }
+        alocacoes = self.resolver(pontos, {1: [{1}, {2}, {3}, {4}]})
+        self.assertEqual(len(alocacoes), 4)
+        self.assertTrue({5, 6, 7}.issubset(alocacoes))
+
+    def test_prefere_quatro_estudantes_quando_as_preferencias_sao_iguais(self):
+        pontos = {(aluno, proposta): (100, None) for aluno in range(1, 13) for proposta in range(1, 5)}
+        vagas = {proposta: [set()] * 4 for proposta in range(1, 5)}
+        alocacoes = self.resolver(pontos, vagas)
+        self.assertEqual(len(alocacoes), 12)
+        self.assertEqual(len(set(alocacoes.values())), 3)

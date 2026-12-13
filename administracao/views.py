@@ -21,6 +21,7 @@ import pkg_resources
 import chardet
 import csv
 
+from collections import Counter, defaultdict
 from decimal import Decimal
 
 from django.conf import settings
@@ -31,6 +32,7 @@ from django.contrib.sessions.models import Session
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db import connection
+from django.db.models import OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
 from django.db.models.functions import Lower
 from django.http import HttpResponse, HttpResponseNotFound, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -40,6 +42,7 @@ from django.utils import timezone
 
 from axes.models import AccessAttempt, AccessLog
 
+from .alocacao_grupos import ErroOtimizacao, otimizar_grupos
 from .support import registra_organizacao, registro_usuario
 from .support import usuario_sem_acesso, envia_senha_mensagem
 from .support import puxa_github, backup_github
@@ -62,6 +65,7 @@ from propostas.support import ordena_propostas
 
 from projetos.models import Configuracao, Organizacao, Proposta, Projeto, Pedido
 from projetos.models import Avaliacao2, Feedback, Disciplina, Area
+from projetos.models import Recomendada
 from projetos.support import simple_upload, get_upload_path
 from projetos.support2 import get_pares_colegas
 from projetos.tasks import mediabackup as mediabackup_task
@@ -755,7 +759,50 @@ def relatorios(request):
 
 @login_required
 @permission_required("users.altera_professor", raise_exception=True)
+@transaction.atomic
 def propor(request):
+    """Gera pré-alocações para a próxima edição usando programação inteira."""
+    if request.headers.get("X-Requested-With") != "XMLHttpRequest" or request.method != "POST":
+        return HttpResponseNotFound("Requisição inválida.")
+    if not request.user.eh_admin:
+        return HttpResponse("Usuário sem privilégios de administrador.", status=403)
+
+    configuracao = get_object_or_404(Configuracao.objects.select_for_update())
+    ano, semestre = adianta_semestre_conf(configuracao)
+    alunos = list(Aluno.objects.filter(
+        ano=ano, semestre=semestre, trancado=False,
+    ).only("user", "cr", "curso2", "pre_alocacao").order_by("pk"))
+    propostas = list(Proposta.objects.filter(ano=ano, semestre=semestre, disponivel=True)
+                     .only("pk").order_by("pk").prefetch_related(
+                         "perfil1", "perfil2", "perfil3", "perfil4", "areadeinteresse_set",
+                     ))
+
+    try:
+        resultado = otimizar_grupos(alunos, propostas)
+    except ErroOtimizacao:
+        logger.exception("Falha ao otimizar os grupos de %s.%s", ano, semestre)
+        return JsonResponse({"atualizado": False}, status=503)
+
+    alterados = []
+    for aluno in alunos:
+        proposta_id = resultado.alocacoes.get(aluno.pk)
+        if aluno.pre_alocacao_id != proposta_id:
+            aluno.pre_alocacao_id = proposta_id
+            alterados.append(aluno)
+    Aluno.objects.bulk_update(alterados, ["pre_alocacao"])
+
+    return JsonResponse({
+        "atualizado": True,
+        "alocados": len(resultado.alocacoes),
+        "pendentes": len(alunos) - len(resultado.alocacoes),
+        "grupos": len(set(resultado.alocacoes.values())),
+        "otimo": resultado.otimo,
+    })
+
+
+@login_required
+@permission_required("users.altera_professor", raise_exception=True)
+def propor_OLD(request):
     """Monta grupos automaticamente com base na seleção de interesse dos estudantes."""
 
     if request.headers.get("X-Requested-With") != "XMLHttpRequest" or request.method != "POST": # Ajax check
@@ -947,68 +994,109 @@ def propor(request):
 
 
 
+def _carregar_detalhes_grupos(propostas, estudantes):
+    """Carrega em lote as opções, os perfis e os dados exibidos nos tooltips."""
+    prefetch_related_objects(
+        propostas, "perfil1", "perfil2", "perfil3", "perfil4",
+        Prefetch("recomendada_set", queryset=Recomendada.objects.select_related("disciplina")),
+        Prefetch("opcao_set", queryset=Opcao.objects.select_related("aluno__user", "aluno__curso2")),
+    )
+    alunos_por_id = {aluno.pk: aluno for aluno in estudantes}
+    for proposta in propostas:
+        for opcao in proposta.opcao_set.all():
+            if opcao.aluno_id is not None:
+                opcao.aluno = alunos_por_id.setdefault(opcao.aluno_id, opcao.aluno)
+
+    ultima_proposta = {}
+    historico = Alocacao.objects.filter(aluno_id__in=alunos_por_id).order_by(
+        "projeto__ano", "projeto__semestre", "pk",
+    ).values_list("aluno_id", "projeto__proposta_id", "projeto__ano", "projeto__semestre", "projeto__avancado_id")
+    reprovados = set()
+    for aluno_id, proposta_id, ano, semestre, avancado_id in historico:
+        ultima_proposta[aluno_id] = proposta_id
+        aluno = alunos_por_id[aluno_id]
+        if avancado_id is None and ano is not None and aluno.ano is not None and (
+            ano < aluno.ano or (ano == aluno.ano and semestre == 1 and aluno.semestre != 1)
+        ):
+            reprovados.add(aluno_id)
+    for aluno in alunos_por_id.values():
+        aluno.reprovado_no_painel = aluno.pk in reprovados
+
+    areas_propostas = defaultdict(list)
+    areas_alunos = defaultdict(Counter)
+    areas = AreaDeInteresse.objects.filter(
+        Q(proposta_id__in=[proposta.pk for proposta in propostas]) |
+        Q(usuario_id__in={aluno.user_id for aluno in alunos_por_id.values()}),
+    ).values_list("proposta_id", "usuario_id", "area_id")
+    for proposta_id, usuario_id, area_id in areas:
+        if proposta_id is not None:
+            areas_propostas[proposta_id].append(area_id)
+        if usuario_id is not None and area_id is not None:
+            areas_alunos[usuario_id][area_id] += 1
+
+    escolhas = defaultdict(dict)
+    for proposta in propostas:
+        areas_proposta = areas_propostas[proposta.pk]
+        areas_distintas = set(areas_proposta)
+        for opcao in proposta.opcao_set.all():
+            if opcao.aluno_id is None:
+                continue
+            comuns = sum(areas_alunos[opcao.aluno.user_id][area] for area in areas_distintas)
+            opcao.aderencia = (100 * comuns) // len(areas_proposta) if areas_proposta else 0
+            opcao.tem_alocacao = opcao.aluno_id in ultima_proposta
+            opcao.alocado_na_proposta = ultima_proposta.get(opcao.aluno_id) == proposta.pk
+            if opcao.prioridade > 0:
+                por_proposta = escolhas[opcao.aluno_id]
+                anterior = por_proposta.get(proposta.pk)
+                if anterior is None or (opcao.prioridade, opcao.pk) < (anterior.prioridade, anterior.pk):
+                    por_proposta[proposta.pk] = opcao
+    return escolhas
+
+
 @login_required
 @transaction.atomic
 @permission_required("users.altera_professor", raise_exception=True)
 def montar_grupos(request):
     """Montar grupos para projetos."""
-    configuracao = get_object_or_404(Configuracao)
-    ano = configuracao.ano
-    semestre = configuracao.semestre
+    editar = request.method == "POST" and request.user.eh_admin
+    configuracoes = Configuracao.objects.select_for_update() if editar else Configuracao.objects.all()
+    configuracao = get_object_or_404(configuracoes)
+    ano, semestre = adianta_semestre_conf(configuracao)
+    propostas = list(Proposta.objects.filter(ano=ano, semestre=semestre, disponivel=True)
+                     .select_related("organizacao__segmento")
+                     .order_by(Lower("organizacao__nome")))
+    propostas_ids = {proposta.pk for proposta in propostas}
+    estudantes = Aluno.objects.filter(trancado=False, ano=ano, semestre=semestre)
+    if editar and "limpar" in request.POST:
+        primeira_opcao = Opcao.objects.filter(
+            aluno_id=OuterRef("pk"), proposta_id__in=propostas_ids, prioridade=1,
+        ).order_by("pk").values("proposta_id")[:1]
+        estudantes.update(pre_alocacao=Subquery(primeira_opcao))
+        return redirect("montar_grupos")
 
-    ano, semestre = adianta_semestre(ano, semestre)
-
-    propostas = Proposta.objects.filter(ano=ano, semestre=semestre, disponivel=True).order_by(Lower("organizacao__nome"))
-
-    estudantes = Aluno.objects.filter(trancado=False, ano=ano, semestre=semestre).\
-        order_by(Lower("user__first_name"), Lower("user__last_name"))
-
-    opcoes = []
-    opcoes_periodo = Opcao.objects.filter(proposta__ano=ano, proposta__semestre=semestre).order_by("prioridade")
+    estudantes = list(estudantes.select_related("user", "curso2")
+                      .order_by(Lower("user__first_name"), Lower("user__last_name")))
+    grupos = defaultdict(list)
     for estudante in estudantes:
-        opcao = opcoes_periodo.filter(aluno=estudante)
-        opcoes.append(opcao)
-        
-        # Caso haja um pré-alocação de anos anteriores, limpar a pré-alocação
-        if estudante.pre_alocacao and estudante.pre_alocacao not in propostas:
-            estudante.pre_alocacao = None
-            estudante.save()
+        if estudante.pre_alocacao_id in propostas_ids:
+            grupos[estudante.pre_alocacao_id].append(estudante)
 
-    estudantes_opcoes = zip(estudantes, opcoes)
-
-    # Checa se usuário é administrador ou professor
-    user = request.user
-
+    mensagem_aviso = {}
     mensagem = ""
-
-    if request.method == "POST" and user and request.user.tipo_de_usuario == 4:  # admin
-
-        if "limpar" in request.POST:
-            for estudante in estudantes:
-                estudante.pre_alocacao = None
-                estudante.save()
-
-        if "fechar" in request.POST:
+    if editar and "fechar" in request.POST:
+        if any(len(grupo) not in (3, 4) for grupo in grupos.values()):
+            mensagem_aviso = {
+                "pt": "Ajuste os grupos desbalanceados para 3 ou 4 estudantes antes de fechar os projetos.",
+                "en": "Adjust unbalanced groups to 3 or 4 students before closing the projects.",
+            }
+        else:
             for proposta in propostas:
-                alocados = []
-                for estudante in estudantes:
-                    if estudante.pre_alocacao:
-                        if estudante.pre_alocacao.id == proposta.id:
-                            alocados.append(estudante)
-                    else:
-                        op_aloc = Opcao.objects.filter(aluno=estudante).\
-                                    filter(proposta__ano=ano, proposta__semestre=semestre).\
-                                    filter(prioridade=1).first()
-                        if op_aloc and op_aloc.proposta == proposta:
-                            alocados.append(estudante)
+                alocados = grupos.get(proposta.pk)
                 if alocados:  # pelo menos um estudante no projeto
                     try:
                         projeto = Projeto.objects.get(proposta=proposta, avancado=None)
                     except Projeto.DoesNotExist:
                         projeto = Projeto(proposta=proposta)
-
-                    if not projeto.organizacao:
-                        projeto.organizacao = proposta.organizacao
 
                     projeto.ano = proposta.ano
                     projeto.semestre = proposta.semestre
@@ -1044,16 +1132,27 @@ def montar_grupos(request):
 
             return redirect("/administracao/selecionar_orientadores/")
 
-    if user and user.tipo_de_usuario != 4:  # admin
-        mensagem = "Sua conta não é de administrador, "
-        mensagem += "você pode mexer na tela, contudo suas modificações não serão salvas."
+    if not request.user.eh_admin:
+        mensagem_aviso = {
+            "pt": "Sua conta pode editar a tela para simular a montagem dos grupos.",
+            "en": "Your account can edit the board to simulate group assignments.",
+        }
+
+    escolhas = _carregar_detalhes_grupos(propostas, estudantes)
+    cartoes = defaultdict(list)
+    for estudante in estudantes:
+        proposta_id = estudante.pre_alocacao_id if estudante.pre_alocacao_id in propostas_ids else None
+        opcoes = sorted(escolhas[estudante.pk].values(), key=lambda opcao: (opcao.prioridade, opcao.pk))
+        cartoes[proposta_id].append((estudante, opcoes))
+    for proposta in propostas:
+        proposta.cartoes_estudantes = sorted(cartoes[proposta.pk], key=lambda cartao: -cartao[0].cr)
 
     context = {
         "titulo": { "pt": "Planejamento de Grupos por Proposta", "en": "Planning Groups by Proposal" },
-        "mensagem_aviso": {"pt": mensagem, "en": mensagem},
+        "mensagem_aviso": mensagem_aviso,
         "configuracao": configuracao,
         "propostas": propostas,
-        "estudantes_opcoes": estudantes_opcoes,
+        "estudantes_sem_proposta": cartoes[None],
         "cursos": Curso.objects.filter(curso_do_capstone=True).order_by("id"),
         "cores_opcoes": Estrutura.loads(nome="Cores Opcoes"),
     }
@@ -1122,19 +1221,33 @@ def pre_alocar_estudante(request):
         if not estudante_id.isdigit():
             return JsonResponse({"atualizado": False, "erro": "Estudante inválido."}, status=400)
         estudante_id = int(estudante_id)
-        estudante = get_object_or_404(Aluno, id=estudante_id)
+        configuracao = get_object_or_404(Configuracao.objects.select_for_update())
+        ano, semestre = adianta_semestre_conf(configuracao)
+        estudante = get_object_or_404(
+            Aluno.objects.select_related("pre_alocacao"),
+            id=estudante_id, ano=ano, semestre=semestre, trancado=False,
+        )
+
+        origem = request.POST.get("origem")
+        if origem is not None:
+            atual = estudante.pre_alocacao
+            origem_atual = "proposta_vazia"
+            if atual and atual.disponivel and (atual.ano, atual.semestre) == (ano, semestre):
+                origem_atual = "proposta{}".format(atual.pk)
+            if origem != origem_atual:
+                return JsonResponse({"atualizado": False, "conflito": True}, status=409)
 
         proposta = request.POST.get("proposta", None)
-        if not proposta or not proposta.startswith("proposta"):
-            return JsonResponse({"atualizado": False, "erro": "Proposta inválida."}, status=400)
-        proposta_id = proposta[len("proposta"):]
-        if not proposta_id.isdigit():
-            return JsonResponse({"atualizado": False, "erro": "Proposta inválida."}, status=400)
-        proposta_id = int(proposta_id)
-        proposta = get_object_or_404(Proposta, id=proposta_id)
+        proposta_obj = None
+        if proposta != "proposta_vazia":
+            if not proposta or not proposta.startswith("proposta") or not proposta[len("proposta"):].isdigit():
+                return JsonResponse({"atualizado": False, "erro": "Proposta inválida."}, status=400)
+            proposta_obj = get_object_or_404(
+                Proposta, id=int(proposta[len("proposta"):]), ano=ano, semestre=semestre, disponivel=True,
+            )
 
-        estudante.pre_alocacao = proposta
-        estudante.save()
+        estudante.pre_alocacao = proposta_obj
+        estudante.save(update_fields=["pre_alocacao"])
 
     elif request.user.eh_prof:  # professor
         pass  # atualizações não serão salvas
@@ -1165,7 +1278,7 @@ def estrela_estudante(request):
 
         estado = request.POST.get("estado", "false") == "true"
         estudante.estrela = estado
-        estudante.save()
+        estudante.save(update_fields=["estrela"])
 
     elif request.user.eh_prof:
         pass  # atualizações não serão salvas
