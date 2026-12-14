@@ -125,14 +125,13 @@ def certificados_submetidos(request, edicao=None, tipos=None, gerados=None):
     """Lista os Certificados Emitidos."""
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest" and "edicao" in request.POST:
-        edicao = request.POST["edicao"]
-        if edicao == "todas":
-            context = { "certificados": Certificado.objects.all()}
-        else:
-            ano, semestre = request.POST["edicao"].split('.')
-            context = { "certificados": Certificado.objects.filter(projeto__ano=ano, projeto__semestre=semestre)}
+        try:
+            certificados = _certificados_da_edicao(request.POST["edicao"])
+        except ValueError:
+            return HttpResponse("Edição inválida.", status=400)
+        return render(request, "documentos/certificados_submetidos_linhas.html", {"certificados": certificados})
 
-    elif request.method == "POST":
+    if request.method == "POST":
         aviso = ""
         # pega todas os certificados marcados
         dados = request.POST.getlist("certificado")
@@ -158,17 +157,46 @@ def certificados_submetidos(request, edicao=None, tipos=None, gerados=None):
         }
         return render(request, "generic_ml.html", context=context)
 
-    else:   
-        context = {
-            "titulo": {"pt": "Certificados Emitidos", "en": "Issued Certificates"},
-            "grupos_certificados": GrupoCertificado.objects.all(),
-            "edicoes": get_edicoes(Certificado)[0],
-            "selecionada_edicao": edicao,
-            "tipos": tipos.split(',') if tipos else None,
-            "gerados": gerados,
-        }
-
+    edicoes = get_edicoes(Certificado)[0]
+    selecionada_edicao = edicao if edicao == "todas" or edicao in edicoes else None
+    edicao_exibida = selecionada_edicao or (edicoes[-1] if edicoes else "todas")
+    cabecalhos = []
+    if request.user.eh_admin:
+        cabecalhos.append({"pt": "Seleção", "en": "Selection", "classes": "certificados-checkbox"})
+    cabecalhos.extend([
+        {"pt": "Destinatário", "en": "Recipient", "classes": "certificados-destinatario"},
+        {"pt": "Tipo de certificado", "en": "Certificate type"},
+        {"pt": "Projeto", "en": "Project"},
+        {"pt": "Data", "en": "Date", "ordenamento": "desc"},
+        {"pt": "Ações", "en": "Actions", "classes": "certificados-acoes"},
+    ])
+    context = {
+        "titulo": {"pt": "Certificados Emitidos", "en": "Issued Certificates"},
+        "cabecalhos": cabecalhos,
+        "grupos_certificados": GrupoCertificado.objects.all(),
+        "edicoes": edicoes,
+        "selecionada_edicao": selecionada_edicao,
+        "edicao_exibida": edicao_exibida,
+        "certificados": _certificados_da_edicao(edicao_exibida),
+        "tipos": tipos.split(",") if tipos else None,
+        "gerados": gerados,
+    }
     return render(request, "documentos/certificados_submetidos.html", context)
+
+
+def _certificados_da_edicao(edicao):
+    certificados = Certificado.objects.all()
+    if edicao != "todas":
+        ano, semestre = map(int, edicao.split("."))
+        certificados = certificados.filter(projeto__ano=ano, projeto__semestre=semestre)
+
+    return certificados.select_related(
+        "usuario__aluno", "usuario__professor", "tipo_certificado__grupo_certificado",
+        "projeto__proposta__organizacao", "projeto__orientador__user",
+        "alocacao__projeto__proposta__organizacao", "alocacao__projeto__orientador__user",
+    ).prefetch_related(
+        "projeto__coorientador_set__usuario", "alocacao__projeto__coorientador_set__usuario",
+    ).order_by("-data", "-pk")
 
 
 @login_required

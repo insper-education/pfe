@@ -1,0 +1,113 @@
+{% load linguas %}
+
+{% for certificado in certificados %}
+  {% with usuario=certificado.usuario projeto=certificado.get_projeto tipo=certificado.tipo_certificado %}
+    <tr data-certificado data-grupo="{{ tipo.grupo_certificado.sigla|default_if_none:'' }}">
+      {% if request.user.eh_admin %}
+        <td class="certificados-checkbox">
+          {% if usuario and tipo.titulo %}
+            <input type="checkbox" class="certificados-selecao" value="{{ certificado.pk }}" aria-labelledby="certificado-destinatario-{{ certificado.pk }}">
+          {% endif %}
+        </td>
+      {% endif %}
+      <td class="certificados-destinatario">
+        <span class="certificados-nome" id="certificado-destinatario-{{ certificado.pk }}">
+          {% if usuario %}
+            {% if usuario.eh_estud and usuario.aluno %}
+              <a href="{% url 'estudante_detail' usuario.aluno.pk %}">{{ usuario.get_full_name }}</a>
+            {% elif usuario.eh_prof_a and usuario.professor %}
+              <a href="{% url 'professor_detail' usuario.professor.pk %}">{{ usuario.get_full_name }}</a>
+            {% else %}
+              {% firstof usuario.get_full_name usuario.username %}
+            {% endif %}
+          {% else %}
+            {% lng "Destinatário não definido" "No recipient" %}
+          {% endif %}
+        </span>
+        {% if usuario.eh_estud %}
+          <span class="certificados-meta">{% lng "Estudante" "Student" %}</span>
+        {% elif usuario.eh_prof_a %}
+          <span class="certificados-meta">{% lng "Professor" "Professor" %}</span>
+        {% endif %}
+      </td>
+      <td class="certificados-tipo">
+        {% if tipo.titulo %}
+          {{ tipo.titulo }}
+        {% else %}
+          {% lng "Certificado" "Certificate" %}
+        {% endif %}
+        {% if tipo.grupo_certificado.nome %}
+          <span class="certificados-meta" data-grupo-nome>
+            {% lng tipo.grupo_certificado.nome tipo.grupo_certificado.nome_en %}
+          </span>
+        {% endif %}
+      </td>
+      <td class="certificados-projeto">
+        {% if projeto %}
+          {% lng "Projeto sem título" "Untitled project" as titulo_indefinido %}
+          <a href="{% url 'projeto_infos' projeto.pk %}">{% firstof projeto.titulo_final projeto.proposta.titulo titulo_indefinido %}</a>
+          <span class="certificados-meta">
+            {% firstof projeto.proposta.organizacao.nome projeto.proposta.nome_organizacao as organizacao %}
+            {% if projeto.proposta.organizacao_id and request.user.eh_prof_a %}
+              <a href="{% url 'organizacao_completo' projeto.proposta.organizacao_id %}">{{ organizacao }}</a>
+            {% else %}
+              {{ organizacao }}
+            {% endif %}
+            {% if projeto.ano and projeto.semestre %}
+              {% if organizacao %} · {% endif %}{{ projeto.ano }}.{{ projeto.semestre }}
+            {% endif %}
+            {% if not organizacao and not projeto.ano %}{% lng "Organização não definida" "No organization" %}{% endif %}
+          </span>
+          {% with coorientadores=projeto.coorientador_set.all %}
+            {% if projeto.orientador or coorientadores and request.user.eh_prof_a %}
+              <details class="certificados-orientacao">
+                <summary>{% lng "Orientação" "Advising" %}</summary>
+                {% if projeto.orientador %}
+                  <div>
+                    {% lng "Orientação" "Advising" %} ·
+                    <a href="{% url 'professor_detail' projeto.orientador.pk %}">{{ projeto.orientador.user.get_full_name }}</a>
+                  </div>
+                {% endif %}
+                {% if coorientadores and request.user.eh_prof_a %}
+                  <div>
+                    {% lng "Coorientação" "Co-advising" %} ·
+                    {% for coorientador in coorientadores %}
+                      {% if coorientador.usuario %}
+                        <a href="{% url 'user_detail' coorientador.usuario_id %}">{{ coorientador.usuario.get_full_name }}</a>{% if not forloop.last %}, {% endif %}
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </details>
+            {% endif %}
+          {% endwith %}
+        {% else %}
+          <span class="certificados-meta">{% lng "Sem projeto" "No project" %}</span>
+        {% endif %}
+      </td>
+      <td class="certificados-data" data-order="{{ certificado.data|date:'Y-m-d' }}">{{ certificado.data|date:"DATE_FORMAT" }}</td>
+      <td class="certificados-acoes">
+        {% if certificado.documento %}
+          <a class="certificados-acao" href="{{ certificado.documento.url }}" target="_blank" rel="noopener noreferrer"
+            title="{{ certificado.file_name }}">
+            <i class="far fa-file-pdf" aria-hidden="true"></i> PDF
+          </a>
+        {% endif %}
+        {% if not certificado.alocacao_id %}
+          <a class="certificados-acao" href="{% url 'carregar_certificado' primarykey=certificado.pk %}">
+            <i class="far fa-edit" aria-hidden="true"></i> {% lng "Editar" "Edit" %}
+          </a>
+        {% endif %}
+        {% if usuario and tipo.titulo %}
+          {% url 'mensagem_email' 'certificado' certificado.pk as url_mensagem %}
+          <a class="certificados-acao certificados-acao-envio open-modal" data-url="{{ url_mensagem }}" href="{{ url_mensagem }}">
+            <i class="far fa-envelope" aria-hidden="true"></i> {% lng "Enviar" "Send" %}
+          </a>
+        {% endif %}
+        {% if not certificado.documento and certificado.alocacao_id %}
+          {% if not usuario or not tipo.titulo %}—{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% endwith %}
+{% endfor %}

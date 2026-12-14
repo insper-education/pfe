@@ -6,223 +6,334 @@
 {% endcomment %}
 
 {% load static %}
-{% load escape_emails %}
-{% load nospaces %}
 {% load linguas %}
 
 {% block head %}
+  {% include "tabelas_includes.html" %}
   <link rel="stylesheet" href="{% static 'bootstrap-select-1.13.14/dist/css/bootstrap-select.min.css' %}">
   <script src="{% static 'bootstrap-select-1.13.14/dist/js/bootstrap-select.min.js' %}"></script>
-
   <style>
-    #certificados {
-      border: 0px;
-      border-collapse: separate;
-      border-spacing: 0em 1em;
-      padding-left: 0px;
-      padding-right: 0px;
-    }
-    #certificados td {
-      padding: 1rem 1.2rem;
-      border-radius: 6px;
-      border-width: 3px;
-      border-style: solid;
-      background-color: #F0F0F0;
+    .certificados-painel {
+      --certificados-borda: #e2e7ed;
+      --certificados-secundaria: #526177;
+      --certificados-destaque: #38447c;
+      margin-top: .65rem;
+      border: 1px solid var(--certificados-borda);
+      border-radius: .85rem;
+      background: #fff;
+      color: #1d2a3c;
+      font-size: .875rem;
+      box-shadow: 0 2px 5px rgba(31, 42, 62, .05);
     }
 
-    {% for tipo in grupos_certificados %}
-      tr.certificado{{tipo.sigla}} td {border-color: #{{tipo.cor}};}
-    {% endfor %}
+    .certificados-barra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .6rem 1rem;
+      padding: .7rem .9rem;
+      border-bottom: 1px solid var(--certificados-borda);
+    }
 
+    .certificados-filtros,
+    .certificados-lote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .5rem .65rem;
+    }
+
+    .certificados-filtros { max-width: 100%; }
+    .certificados-filtros #container_edicao { width: auto; padding: 0; margin: 0; }
+    .certificados-filtros #container_edicao .row { margin: 0 !important; }
+    .certificados-filtros #container_edicao .form-inline { margin: 0 !important; }
+    .certificados-filtros #container_edicao .input-group { margin-top: 0 !important; }
+    .certificados-filtros #container_edicao .separador { display: none; }
+
+    .certificados-metrica {
+      color: var(--certificados-secundaria);
+      white-space: nowrap;
+    }
+
+    .certificados-metrica strong {
+      color: #24324a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .certificados-lote button {
+      background: var(--certificados-destaque);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .certificados-lote button:hover:not(:disabled) { background: #2c3666; color: #fff; }
+
+    #CertificadosTable th { white-space: nowrap; }
+    #CertificadosTable td { vertical-align: top; }
+    #CertificadosTable .certificados-checkbox { text-align: center; }
+    .certificados-painel input[type=checkbox] { accent-color: var(--certificados-destaque); }
+
+    .certificados-nome { font-weight: 600; }
+    .certificados-destinatario { width: 22%; }
+    .certificados-projeto { width: 36%; overflow-wrap: anywhere; }
+    .certificados-data { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    .certificados-meta,
+    .certificados-orientacao {
+      display: block;
+      margin-top: .14rem;
+      color: var(--certificados-secundaria);
+      font-size: .77rem;
+    }
+
+    .certificados-meta a { color: inherit; }
+    .certificados-orientacao summary { width: fit-content; cursor: pointer; }
+
+    .certificados-acoes { white-space: nowrap; }
+    .certificados-acao {
+      display: inline-block;
+      padding: .15rem .35rem;
+      border-radius: .25rem;
+      color: var(--certificados-destaque);
+    }
+    .certificados-acao + .certificados-acao { margin-left: .2rem; }
+    .certificados-acao:hover { background: #edf0fa; color: #2c3666; }
+
+    .certificados-distribuicao {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .25rem .85rem;
+      padding: .5rem .9rem;
+      color: var(--certificados-secundaria);
+      font-size: .78rem;
+    }
+
+    .certificados-distribuicao:empty,
+    #certificados-carga:empty { display: none; }
+
+    #certificados-carga { padding: .45rem .9rem; color: var(--certificados-secundaria); }
+    #certificados-carga.certificados-erro { color: #9b2c38; }
   </style>
-
 {% endblock %}
 
 {% block content %}
-
-  {% include "edicoes.html" %}
-
   {% if gerados %}
-    <br><h4>{{ gerados }} {% lng "novos certificados gerados." "new certificates generated." %}</h4>
+    <div class="alert alert-success py-2 mt-2 mb-2" role="status">
+      <strong>{{ gerados }}</strong> {% lng "novos certificados gerados." "new certificates generated." %}
+    </div>
   {% endif %}
 
-  <div id="atualizar">
-
-    <form id="certificados-form" method="post" enctype="multipart/form-data">{% csrf_token %}
-
-      {% if certificados and request.user.eh_admin %}
-        <div class="mt-2 esconder">
-          <button onclick="return prepareCertificadosForSubmit();" type="submit"
-            class="btn btn-warning btn-sm btn-outline-secondary">
-            {% lng "Enviar Mensagem para Todos os Certificados Selecionados e Visíveis" "Send Message to All Selected and Visible Certificates" %}
-          </button>
-        </div>
-      {% endif %}
-
-      <div class="table-responsive">
-        <table id="certificados">
-          {% for certificado in certificados %}
-            <tr class="certificado{{certificado.tipo_certificado.grupo_certificado.sigla}} certificado">
-              <td>
-                <b style="font-weight: bold; font-size: 1.2em;">
-                  {% if certificado.tipo_certificado %}
-                    {{certificado.tipo_certificado}}
-                  {% else %}
-                    {% lng "Certificado" "Certificate" %}
-                  {% endif %}
-                </b><br>
-                <b>{% lng "Nome" "Name" %}</b>:
-                {% if certificado.usuario %}
-                  {% if certificado.usuario.eh_estud %}
-                    <a href="{% url 'estudante_detail' certificado.usuario.aluno.id %}">{{certificado.usuario.get_full_name}}</a> (estudante)<br>
-                  {% elif certificado.usuario.eh_prof_a %}
-                    <a href="{% url 'professor_detail' certificado.usuario.professor.id %}">{{certificado.usuario.get_full_name}}</a> (professor)<br>
-                  {% else %}
-                    {{certificado.usuario.get_full_name}}<br>
-                  {% endif %}
-                {% endif %}
-
-                {% if certificado.projeto %}
-                  <b>{% lng "Data do certificado" "Certificate date" %}:</b>
-                  {{certificado.data|date:"DATE_FORMAT"}}<br>
-                {% endif %}
-
-                {% include "cabecalho_projeto.html" with projeto=certificado.get_projeto com_semestre=True sem_email=True %}
-
-                {% if certificado.documento %}
-                  <b>{% lng "Certificado" "Certificate" %}:</b> 
-                  <a href="{{ certificado.documento.url }}" target="_blank" rel="noopener noreferrer">{{ certificado.file_name }}</a><br>
-                {% endif %}
-                
-                <div>
-                  <input type="checkbox" name="certificado" value="{{certificado.pk}}" class="ml-1" checked="checked" />
-                  <a data-toggle="tooltip" data-html="true" animation="true" title="Janela de Mensagem" class="open-modal"
-                    data-url="{% url 'mensagem_email' 'certificado' certificado.id %}" href="{% url 'mensagem_email' 'certificado' certificado.id %}"> 
-                    &#x2709; {% lng "Enviar certificado" "Send certificate" %}
-                  </a>
-                </div>
-
-              </td>
-            </tr>
-
-          {% empty %}
-            <tr><td style="border: 0px;">
-              {% lng "Não existem certificados." "There are no certificates." %}
-            </td></tr>
-          {% endfor %}
-        </table>
+  <div class="certificados-painel" id="atualizar" data-edicao="{{ edicao_exibida }}" aria-busy="false">
+    <div class="certificados-barra">
+      <div class="certificados-filtros esconder">
+        {% include "edicoes.html" %}
       </div>
+      <div class="certificados-lote">
+        {% if request.user.eh_admin %}
+          <label class="certificados-metrica mb-0">
+            <input type="checkbox" id="certificados-marcar-todos" disabled>
+            {% lng "Marcar nesta página" "Select on this page" %}
+          </label>
+          <span class="certificados-metrica"><strong id="certificados-selecionados">0</strong> {% lng "selecionados" "selected" %}</span>
+          <button type="submit" class="btn btn-sm esconder" form="certificados-form" id="certificados-enviar" disabled>
+            <i class="far fa-paper-plane" aria-hidden="true"></i> {% lng "Enviar selecionados" "Send selected" %}
+          </button>
+        {% endif %}
+      </div>
+    </div>
 
+    <div id="certificados-carga" role="status"></div>
+
+    <form id="certificados-form" method="post">
+      {% csrf_token %}
+      {% include "tabelas_top_ml.html" with tabela="Certificados" cabecalhos=cabecalhos %}
+        {% include "documentos/certificados_submetidos_linhas.html" %}
+      {% include "tabelas_bottom.html" %}
+      <div id="certificados-envio"></div>
     </form>
 
-  </div>
-  
-  <br>
-  <div class="contagem">
-    <b>{% lng "Quantidades" "Quantities" %}</b><br>
-    {% for tipo in grupos_certificados %}
-      &bull; {{tipo.nome}}: <span id="t_{{tipo.sigla}}"></span><br>
-    {% endfor %}
-    <b>&bull; Total: <span id="t_total"></span><b><br>
+    <div class="certificados-distribuicao" id="certificados-distribuicao"></div>
   </div>
 
   <script>
-
-    function prepareCertificadosForSubmit() {
-      // Enable all checkboxes first
-      document.querySelectorAll('input[type=checkbox][name=certificado]').forEach(cb => {
-        cb.disabled = false;
-      });
-      // Disable checkboxes in hidden rows
-      document.querySelectorAll('input[type=checkbox][name=certificado]').forEach(cb => {
-        const tr = cb.closest('tr');
-        if (tr && tr.offsetParent === null) {
-          cb.disabled = true;
-        }
-      });
-      return confirm('Você tem certeza que deseja enviar mensagem de certificados?');
-    }
-
-    function conta() {
-      {% for tipo in grupos_certificados %}
-        $("#t_{{tipo.sigla}}").text($(".certificado{{tipo.sigla}}:visible").length);
-      {% endfor %}
-      $("#t_total").text($(".certificado:visible").length);
-    }
-
-    // routine to check the state of each option in #tipos and show/hide the corresponding rows
-    function esconde_mostra_opcoes() {
-      $("#tipos").find("option").each(function(index, element){
-        if($(element).is(":selected")){
-          {% for tipo in grupos_certificados %}
-            if(element.value == "{{tipo.sigla}}"){$(".certificado{{tipo.sigla}}").show();}
-          {% endfor %}
-        } else {
-          {% for tipo in grupos_certificados %}
-            if(element.value == "{{tipo.sigla}}"){$(".certificado{{tipo.sigla}}").hide();}
-          {% endfor %}
-        }
-      });
-    }
-
-    $("#tipos").on("changed.bs.select", function (e, clickedIndex, isSelected, previousValue) {
-      esconde_mostra_opcoes();
-      conta();
+    $(function () {
+      if (!localStorage.getItem("lingua")) esconde_lingua();
     });
+    {% include "tabelas_scripts.js" with tabela="Certificados" %}
 
-    var request_ajax_c = null;
+    (function () {
+      var painel = $("#atualizar");
+      var tabela = $("#CertificadosTable");
+      var edicao = $("#filterEdicao");
+      var tipos = $("#tipos");
+      var formulario = $("#certificados-form");
+      var selecionarTodos = $("#certificados-marcar-todos");
+      var enviar = $("#certificados-enviar");
+      var status = $("#certificados-carga");
+      var edicaoExibida = painel.data("edicao");
+      var requisicao = null;
+      var carregando = false;
 
-    var xhrCount = 0;  // Para contar as chamadas e usar somente a última
-      
-    function recarregar_pagina() {
+      function idioma() {
+        return localStorage.getItem("lingua") === "en" ? "en" : "pt";
+      }
 
-      var seqNumber = ++xhrCount;
-
-      $(".to_label").addClass("label_animado");
-      
-      var edicao = $("#filterEdicao option:selected").attr("value");
-
-      request_ajax_c = $.ajax({
-        type: "POST",
-        url: "{% url 'certificados_submetidos' %}",
-        data: {
-            edicao: edicao,
-            "csrfmiddlewaretoken": "{{ csrf_token }}",
-        },
-        success: function(response){
-          if (seqNumber === xhrCount) { {% comment %} Processando resposta {% endcomment %}
-            $("#atualizar").replaceWith($("#atualizar", response));
-            $(".tooltip-inner").remove();
-            $(".tooltip-arrow").remove();
-            if (typeof carrega_pagina === "function") {
-              carrega_pagina();
-            }
-            $(".to_label").removeClass("label_animado");
+      var colunasDeDados = ":not(.certificados-checkbox, .certificados-acoes)";
+      configuracao_table.columnDefs = [
+        { targets: "certificados-destinatario", type: "chinese-string" },
+        { targets: ["certificados-checkbox", "certificados-acoes"], orderable: false, searchable: false },
+        {
+          targets: "_all",
+          render: function (data, type) {
+            if (type !== "filter") return data;
+            var texto = data.replace(/<[^>]*>/g, " ");
+            return texto + " " + texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
           }
-        },
-        {% include "ajax_error_function.js" %}
+        }
+      ];
+      configuracao_table.buttons = configuracao_table.buttons.map(function (botao) {
+        if (botao === "colvis") return { extend: "colvis", columns: colunasDeDados };
+        botao.exportOptions.columns = colunasDeDados + ":visible";
+        return botao;
       });
-    };
 
-    $(".filter").change(recarregar_pagina);
+      function caixasVisiveis() {
+        return tabela.find(".certificados-selecao");
+      }
 
-    function carrega_pagina() {
-      conta();
-      esconde_mostra_opcoes();
-    };
+      function atualizarSelecao() {
+        var caixas = caixasVisiveis();
+        var selecionados = caixas.filter(":checked").length;
+        $("#certificados-selecionados").text(selecionados);
+        selecionarTodos.prop({
+          checked: caixas.length > 0 && selecionados === caixas.length,
+          indeterminate: selecionados > 0 && selecionados < caixas.length,
+          disabled: carregando || caixas.length === 0
+        });
+        enviar.prop("disabled", carregando || selecionados === 0);
+      }
 
-    function carrega_site() {
-      {% include "edicao_puxar_local_ou_versao.js" %}
-      setTimeout(function () {recarregar_pagina();}, 20);
-      carrega_pagina();
-    };
+      var gruposAtivos = tipos.val() || [];
+      $.fn.dataTable.ext.search.push(function (settings, dados, indice) {
+        if (settings.nTable !== tabela[0] || !tipos.length) return true;
+        var grupo = settings.aoData[indice].nTr.dataset.grupo;
+        return !grupo || gruposAtivos.includes(grupo);
+      });
 
-    $(document).ready(function() {
-      carrega_site();
-    });
+      function atualizarDistribuicao(api) {
+        var contagens = new Map();
+        api.rows({ search: "applied" }).nodes().each(function (linha) {
+          var grupo = linha.dataset.grupo;
+          if (grupo) contagens.set(grupo, (contagens.get(grupo) || 0) + 1);
+        });
+        var distribuicao = $("#certificados-distribuicao").empty();
+        var lingua = idioma();
+        tipos.find("option").each(function () {
+          var total = contagens.get(this.value);
+          if (total) {
+            var nome = this.dataset[lingua] || this.text;
+            distribuicao.append($("<span>").text(nome + " ").append($("<strong>").text(total)));
+          }
+        });
+      }
 
+      tabela.on("draw.dt", function (evento, settings) {
+        atualizarDistribuicao(new $.fn.dataTable.Api(settings));
+        atualizarSelecao();
+      });
+
+      window.recarregar_pagina = function () {
+        var proximaEdicao = edicao.val();
+        if (!proximaEdicao) return;
+        if (requisicao) requisicao.abort();
+
+        carregando = true;
+        painel.attr("aria-busy", "true");
+        status.removeClass("certificados-erro").text(idioma() === "en" ? "Loading certificates…" : "Carregando certificados…");
+        atualizarSelecao();
+        requisicao = $.ajax({
+          type: "POST",
+          url: "{% url 'certificados_submetidos' %}",
+          data: {
+            edicao: proximaEdicao,
+            csrfmiddlewaretoken: formulario.find('[name="csrfmiddlewaretoken"]').val()
+          },
+          success: function (resposta) {
+            tabela.DataTable().destroy();
+            tabela.children("tbody").html(resposta);
+            atualiza_lingua(idioma());
+            edicaoExibida = proximaEdicao;
+            status.empty();
+          },
+          error: function (xhr, estado) {
+            if (estado === "abort") return;
+            edicao.val(edicaoExibida);
+            status.addClass("certificados-erro").text(idioma() === "en"
+              ? "Could not load the certificates. Try selecting the edition again."
+              : "Não foi possível carregar os certificados. Tente selecionar a edição novamente.");
+          },
+          complete: function (xhr, estado) {
+            if (estado === "abort") return;
+            requisicao = null;
+            carregando = false;
+            painel.attr("aria-busy", "false");
+            atualizarSelecao();
+          }
+        });
+      };
+
+      function restaurarEdicao() {
+        {% if not selecionada_edicao %}
+          try {
+            var item = JSON.parse(localStorage.getItem("filterEdicao"));
+            if (item && item.value !== "todas" && Date.now() <= item.expiry + 3600000
+                && edicao.find("option").toArray().some(opcao => opcao.value === item.value)) {
+              edicao.val(item.value);
+            }
+          } catch (erro) {
+            // A edição inicial já foi carregada pelo servidor.
+          }
+        {% endif %}
+      }
+
+      $(function () {
+        tipos.on("change", function () {
+          gruposAtivos = tipos.val() || [];
+          tabela.DataTable().draw();
+        });
+        edicao.on("change", recarregar_pagina);
+
+        selecionarTodos.on("change", function () {
+          caixasVisiveis().prop("checked", this.checked);
+          atualizarSelecao();
+        });
+        formulario.on("change", ".certificados-selecao", atualizarSelecao);
+        formulario.on("keydown", 'input[type="search"]', function (evento) {
+          if (evento.key === "Enter") evento.preventDefault();
+        });
+        formulario.on("submit", function (evento) {
+          var caixas = caixasVisiveis().filter(":checked");
+          var total = caixas.length;
+          var mensagem = idioma() === "en"
+            ? (total === 1 ? "Send the selected certificate?" : "Send the " + total + " selected certificates?")
+            : (total === 1 ? "Enviar o certificado selecionado?" : "Enviar os " + total + " certificados selecionados?");
+          if (carregando || total === 0 || !confirm(mensagem)) {
+            evento.preventDefault();
+            return;
+          }
+          var envio = $("#certificados-envio").empty();
+          caixas.each(function () {
+            $("<input>", { type: "hidden", name: "certificado", value: this.value }).appendTo(envio);
+          });
+          enviar.prop("disabled", true);
+        });
+
+        restaurarEdicao();
+        if (edicao.val() && edicao.val() !== edicaoExibida) recarregar_pagina();
+      });
+    })();
   </script>
 
   {% include "base-modal.html" %}
-
 {% endblock %}
