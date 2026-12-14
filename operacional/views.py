@@ -16,11 +16,13 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.db.models.functions import Coalesce
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template import TemplateSyntaxError
 from django.urls import reverse
+from django.utils.html import escape
 
 from .support import trata_aviso
 
@@ -291,61 +293,65 @@ def edita_aviso(request, primarykey=None):
 @login_required
 @transaction.atomic
 @permission_required("users.altera_professor", raise_exception=True)
-def carregar_certificado(request):
-    """Carrega certificado na base de dados."""
+def carregar_certificado(request, primarykey=None):
+    """Cadastra ou edita um certificado carregado diretamente para um usuário."""
+    certificados = Certificado.objects.filter(alocacao__isnull=True)
+    editando = primarykey is not None
+    certificado = None
+    if editando:
+        certificados_editaveis = certificados.select_for_update() if request.method == "POST" else certificados
+        certificado = get_object_or_404(certificados_editaveis, pk=primarykey)
+
     if request.method == "POST":
-        usuario_id = request.POST.get("usuario", None)
-        tipo = request.POST.get("tipo", None)
+        usuario_id = request.POST.get("usuario")
+        tipo = request.POST.get("tipo")
+        arquivo = request.FILES.get("documento")
 
-        if usuario_id and tipo and "documento" in request.FILES:
+        if usuario_id and tipo and (arquivo or certificado and certificado.documento):
+            if certificado is None:
+                certificado = Certificado()
 
-            certificado = Certificado()
-
-            certificado.usuario = get_object_or_404(PFEUser, id=usuario_id) if usuario_id else None
-                
-            projeto_id = request.POST.get("projeto", None)
+            certificado.usuario = get_object_or_404(PFEUser, id=usuario_id)
+            projeto_id = request.POST.get("projeto")
             certificado.projeto = get_object_or_404(Projeto, id=projeto_id) if projeto_id else None
 
             if "data" in request.POST:
                 try:
-                    certificado.data = dateutil.parser.parse(request.POST["data"])
+                    certificado.data = dateutil.parser.parse(request.POST["data"]).date()
                 except (ValueError, OverflowError):
-                    certificado.data = datetime.date.today()
-            else:
-                certificado.data = datetime.date.today()
+                    pass  # Mantém a data existente ou o valor inicial do modelo.
 
-            # TROCAR O NUMERO POR UM TEXTO
-            tipocertificado = get_object_or_404(TipoCertificado, id=tipo) if tipo else None
-            certificado.tipo_certificado = tipocertificado
+            certificado.tipo_certificado = get_object_or_404(TipoCertificado, id=tipo)
+            certificado.observacao = request.POST.get("observacao")
 
-            certificado.observacao = request.POST.get("observacao", None)
-
-            if "documento" in request.FILES:
-                documento = simple_upload(request.FILES["documento"],
-                                          path=get_upload_path(certificado, ""))
+            if arquivo:
+                documento = simple_upload(arquivo, path=get_upload_path(certificado, ""))
                 certificado.documento = documento[len(settings.MEDIA_URL):]
 
             certificado.save()
 
-            mensagem = {"pt": "Certificado inserido na base de dados.", "en": "Certificate inserted in the database."}
-            mensagem["pt"] += "<br><b>Usuário</b>: " + str(certificado.usuario)
-            mensagem["en"] += "<br><b>User</b>: " + str(certificado.usuario)
-            mensagem["pt"] += "<br><b>Projeto</b>: " + str(certificado.projeto)
-            mensagem["en"] += "<br><b>Project</b>: " + str(certificado.projeto)
-            mensagem["pt"] += "<br><b>Data</b>: " + str(certificado.data)
-            mensagem["en"] += "<br><b>Date</b>: " + str(certificado.data)
-            mensagem["pt"] += "<br><b>Tipo</b>: " + str(certificado.tipo_certificado.titulo)
-            mensagem["en"] += "<br><b>Type</b>: " + str(certificado.tipo_certificado.titulo)
+            mensagem = {
+                "pt": "Certificado atualizado." if editando else "Certificado inserido na base de dados.",
+                "en": "Certificate updated." if editando else "Certificate inserted in the database.",
+            }
+            campos = [
+                ("Usuário", "User", certificado.usuario),
+                ("Projeto", "Project", certificado.projeto or "—"),
+                ("Data", "Date", certificado.data),
+                ("Tipo", "Type", certificado.tipo_certificado.titulo),
+            ]
             if certificado.observacao:
-                mensagem["pt"] += "<br><b>Observação</b>: " + str(certificado.observacao)
-                mensagem["en"] += "<br><b>Observation</b>: " + str(certificado.observacao)
-            
-            mensagem["pt"] += "<br><b>Documento</b>: " + str(certificado.documento)
-            mensagem["en"] += "<br><b>Document</b>: " + str(certificado.documento)
+                campos.append(("Observação", "Notes", certificado.observacao))
+            campos.append(("Documento", "Document", certificado.documento))
+            for pt, en, valor in campos:
+                valor = escape(valor)
+                mensagem["pt"] += f"<br><b>{pt}</b>: {valor}"
+                mensagem["en"] += f"<br><b>{en}</b>: {valor}"
 
             context = {
                 "voltar": True,
                 "area_principal": True,
+                "cadastrar_outro_certificado": True,
                 "mensagem": mensagem,
             }
 
@@ -354,36 +360,52 @@ def carregar_certificado(request):
             context = {
                 "voltar": True,
                 "area_principal": True,
-                "mensagem_erro": {"pt": "Falha na inserção na base da dados. Verifique os campos obrigatórios.", 
-                                  "en": "Failed to insert in the database. Check the required fields."},
+                "mensagem_erro": {"pt": "Falha ao salvar o certificado. Verifique os campos obrigatórios.",
+                                  "en": "Could not save the certificate. Check the required fields."},
             }
 
         return render(request, "generic_ml.html", context=context)
 
-    if "proj_id" in request.GET:
+    projetos_para_selecao = Projeto.objects.filter(avancado__isnull=True).select_related("proposta__organizacao").only(
+        "ano", "semestre", "titulo_final", "proposta__titulo", "proposta__organizacao__sigla",
+    )
+    if not editando and "proj_id" in request.GET:
         try:
             projeto_id = int(request.GET["proj_id"])
-            projetos = [get_object_or_404(Projeto, id=projeto_id)]
+            projetos = [get_object_or_404(projetos_para_selecao, id=projeto_id)]
         except (TypeError, ValueError):
             projetos = None
     else:
-        projetos = Projeto.objects.annotate(
-            titulo=Coalesce("titulo_final", "proposta__titulo")
-        ).order_by("-ano", "-semestre", "titulo")
+        projetos = projetos_para_selecao.order_by(
+            "-ano", "-semestre", Coalesce("titulo_final", "proposta__titulo").asc(),
+        )
 
-    if "usr_id" in request.GET:
+    usuarios_para_selecao = PFEUser.objects.select_related("aluno", "professor", "parceiro__organizacao").only(
+        "first_name", "last_name", "pronome_tratamento", "nome_social", "tipo_de_usuario",
+        "aluno__ano", "aluno__semestre", "professor__dedicacao", "parceiro__organizacao__sigla",
+    )
+    if not editando and "usr_id" in request.GET:
         try:
             usuario_id = int(request.GET["usr_id"])
-            usuarios = [get_object_or_404(PFEUser, id=usuario_id)]
+            usuarios = [get_object_or_404(usuarios_para_selecao, id=usuario_id)]
         except (TypeError, ValueError):
             usuarios = None
     else:
-        usuarios = PFEUser.objects.all()
+        filtro_usuarios = Q(is_active=True)
+        if editando and certificado.usuario_id:
+            filtro_usuarios |= Q(pk=certificado.usuario_id)
+        usuarios = usuarios_para_selecao.filter(filtro_usuarios).order_by("first_name", "last_name")
 
-    tipos_certificados = TipoCertificado.objects.all()
+    tipos_certificados = TipoCertificado.objects.only("titulo")
+    certificados_recentes = certificados.select_related("usuario", "tipo_certificado", "projeto__proposta__organizacao").order_by(
+        "-data", "-pk",
+    )[:20]
 
     context = {
-        "titulo": {"pt": "Carregar Certificado", "en": "Load Certificate"},
+        "titulo": ({"pt": "Editar Certificado", "en": "Edit Certificate"} if editando
+                   else {"pt": "Carregar Certificado", "en": "Load Certificate"}),
+        "certificado": certificado,
+        "certificados_recentes": certificados_recentes,
         "tipos_certificados": tipos_certificados,
         "projetos": projetos,
         "usuarios": usuarios,

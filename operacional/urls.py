@@ -15,6 +15,7 @@ urlpatterns = [
     path("operacional", views.index_operacional, name="operacional"),
     path("avisos_listar/", views.avisos_listar, name="avisos_listar"),
     path("carregar_certificado/", views.carregar_certificado, name="carregar_certificado"),
+    path("carregar_certificado/<int:primarykey>", views.carregar_certificado, name="carregar_certificado"),
     path("edita_aviso/", views.edita_aviso, name="edita_aviso"),
     path("edita_aviso/<int:primarykey>", views.edita_aviso, name="edita_aviso"),
     path("deleta_aviso/<int:primarykey>", views.deleta_aviso, name="deleta_aviso"),

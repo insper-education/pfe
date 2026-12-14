@@ -16,68 +16,47 @@
 {% block content %}
 
   <style>
-    .certificado-page {
-      padding: 14px 16px 24px;
-    }
-
-    .certificado-card {
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border: 1px solid #d8e1ea;
-      border-radius: 16px;
-      box-shadow: 0 14px 34px rgba(31, 41, 55, 0.08);
-      margin: 0 auto;
-      max-width: 780px;
-      overflow: hidden;
-    }
-
-    .certificado-card__header {
-      background: linear-gradient(135deg, #0f4c81 0%, #1b6ca8 55%, #5aa9e6 100%);
-      color: #fff;
-      padding: 18px 24px 16px;
-    }
-
-    .certificado-card__title {
-      font-size: 1.7rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 0 0 4px;
-    }
-
-    .certificado-card__subtitle {
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 0.93rem;
-      line-height: 1.35;
-      margin: 0;
-      max-width: 640px;
-    }
-
     .certificado-form {
-      padding: 18px 24px 20px;
+      background: #fff;
+      border: 1px solid #d8e1ea;
+      border-radius: 12px;
+      margin: 16px 0 24px;
+      padding: clamp(14px, 2vw, 24px);
     }
 
     .certificado-grid {
       display: grid;
-      gap: 14px 18px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) clamp(9rem, 13vw, 12rem);
+    }
+
+    .certificado-field--amplo {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 1100px) {
+      .certificado-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .certificado-field--amplo {
+        grid-column: auto;
+      }
     }
 
     .certificado-field {
       min-width: 0;
     }
 
-    .certificado-field--full {
-      grid-column: 1 / -1;
-    }
-
-    .certificado-field label {
+    .certificado-rotulo {
       color: #17324d;
       display: block;
       font-weight: 600;
       margin: 0;
     }
 
-    .certificado-field label > span:first-child {
-      min-width: 7.5ex;
+    .certificado-opcional {
+      font-weight: 400;
     }
 
     .certificado-field input[type="date"],
@@ -87,6 +66,7 @@
       border-radius: 12px;
       box-sizing: border-box;
       margin-top: 6px;
+      min-height: 42px;
       padding: 9px 12px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
       width: 100%;
@@ -106,7 +86,7 @@
 
     .certificado-field .bootstrap-select {
       margin-top: 6px;
-      width: 100% !important;
+      min-width: 0;
     }
 
     .certificado-field .bootstrap-select .dropdown-toggle,
@@ -131,21 +111,57 @@
 
     .certificado-field .bootstrap-select .filter-option {
       color: #17324d;
+      text-align: left;
     }
 
-    .certificado-field .bootstrap-select .dropdown-menu {
+    .certificado-field .bootstrap-select .filter-option-inner-inner,
+    .certificado-field .bootstrap-select .dropdown-item .text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .certificado-field .bootstrap-select > .dropdown-menu {
       border: 1px solid #d8e1ea;
       border-radius: 14px;
       box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
       overflow: hidden;
+      width: 100%;
+    }
+
+    .certificado-field .bootstrap-select .dropdown-menu.inner {
+      min-width: 0 !important; /* Ignora a largura em pixels calculada para listas virtualizadas. */
+      width: 100%;
+    }
+
+    .certificado-field .bootstrap-select .dropdown-item {
+      padding-right: 2rem;
+      text-align: left;
+    }
+
+    .certificado-field .bootstrap-select .dropdown-item .text {
+      display: block;
+      margin-right: 0;
     }
 
     .certificado-field .file-input-container {
-      background: linear-gradient(180deg, #f8fafc 0%, #eef4f8 100%);
+      align-items: center;
+      align-content: center;
+      background: #f8fafc;
       border: 1px dashed #b8c6d6;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
       margin-top: 6px;
+      min-height: 88px;
       padding: 10px 12px;
       width: 100%;
+    }
+
+    .certificado-field .file-input-container.dragover,
+    .certificado-field .file-input-container:focus-within {
+      background: #eef6fc;
+      border-color: #1b6ca8;
     }
 
     .certificado-field .file-label {
@@ -158,10 +174,13 @@
 
     .certificado-field .file-name {
       color: #49627c;
-      margin-top: 8px;
+      flex: 1 1 10rem;
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
-    .campo-obrigatorio-invalido + .bootstrap-select .dropdown-toggle {
+    .certificado-field .bootstrap-select .campo-obrigatorio-invalido + .dropdown-toggle {
       border-color: #dc3545;
     }
 
@@ -179,39 +198,22 @@
     .certificado-actions {
       border-top: 1px solid #dde6ef;
       display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
       justify-content: flex-end;
       margin-top: 18px;
       padding-top: 16px;
     }
 
     .certificado-actions .btn {
-      background: linear-gradient(135deg, #0f4c81 0%, #1b6ca8 100%);
-      border: none;
-      border-radius: 999px;
-      box-shadow: 0 8px 20px rgba(27, 108, 168, 0.22);
-      font-weight: 700;
-      min-width: 210px;
-      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      padding: 8px 16px;
     }
 
-    .certificado-actions .btn:hover,
-    .certificado-actions .btn:focus {
-      background: linear-gradient(135deg, #0c426f 0%, #175f93 100%);
-    }
-
-    @media screen and (max-width: 768px) {
-      .certificado-page {
-        padding: 10px 8px 18px;
-      }
-
-      .certificado-card__header,
-      .certificado-form {
-        padding-left: 14px;
-        padding-right: 14px;
-      }
-
+    @media (max-width: 680px) {
       .certificado-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .certificado-actions .btn {
@@ -220,115 +222,185 @@
     }
   </style>
 
-  <div class="certificado-page">
-    <div class="certificado-card">
-      <div class="certificado-card__header">
-        <h1 class="certificado-card__title">{% lng "Carregar Certificado" "Load Certificate" %}</h1>
-        <p class="certificado-card__subtitle">
-          {% lng "Associe um arquivo de um tipo de certificado a um usuário." "Associate a certificate file to a user." %}
-        </p>
+  <form method="post" enctype="multipart/form-data" id="form_carregar_certificado" class="certificado-form">
+    {% csrf_token %}
+    <div class="certificado-grid">
+      <div class="certificado-field">
+        <label for="projeto" class="certificado-rotulo">
+          {% lng "Projeto" "Project" %} <small class="certificado-opcional">{% lng "(opcional)" "(optional)" %}</small>
+        </label>
+        <select class="selectpicker show-tick" name="projeto" id="projeto" title="Selecione projeto"
+          data-live-search="true" data-live-search-normalize="true" data-width="100%" data-size="7">
+          <option value="" {% if certificado and not certificado.projeto_id or not certificado and projetos|length != 1 %}selected{% endif %}> -- selecione projeto -- </option>
+          {% for projeto in projetos %}
+            {% ifchanged projeto.ano projeto.semestre %}
+              {% if not forloop.first %}</optgroup>{% endif %}
+              <optgroup label="{{projeto.ano}}.{{projeto.semestre}}">
+            {% endifchanged %}
+            <option value="{{projeto.id}}" {% if projeto.id == certificado.projeto_id or not certificado and forloop.first and forloop.last %}selected{% endif %}>
+              {{projeto.get_titulo_org}}
+            </option>
+            {% if forloop.last %}</optgroup>{% endif %}
+          {% endfor %}
+        </select>
       </div>
 
-      <form method="post" enctype="multipart/form-data" id="form_carregar_certificado" class="certificado-form"> {% csrf_token %}
-        <div class="certificado-grid">
-
-    <div class="certificado-field">
-      <label for="projeto">
-        <span style="display:inline-block; width:7.5ex; text-align:right;">
-          {% lng "Projeto:" "Project:" %}
-        </span>
-        <select class="selectpicker show-tick" name="projeto" id="projeto" title="Selecione projeto"
-         data-live-search="true" data-width="560px">
-          <option selected value> -- selecione projeto -- </option>
-          <optgroup label="{{projeto.ano}}.{{projeto.semestre}}">
-          {% for projeto in projetos %}
-            {% ifchanged projeto.semestre %}</optgroup><optgroup label="{{projeto.ano}}.{{projeto.semestre}}">{% endifchanged %}
-            {% if projeto %}
-              <option value="{{projeto.id}}" {% if projeto.id == alocacao.aluno.id or projetos|length == 1 %}selected{% endif %}>
-              {{projeto.get_titulo_org}}
-            </option>  
-            {% endif %}
-          {% endfor %}
-          </optgroup>
-        </select>
-      </label>
-    </div>
-
-    <div class="certificado-field">
-      <label for="usuario">
-        <span style="display:inline-block; width:7.5ex; text-align:right;">
-          {% lng "Usuário:" "User:" %}
-        </span>
+      <div class="certificado-field">
+        <label for="usuario" class="certificado-rotulo">{% lng "Usuário" "User" %}</label>
         <select class="selectpicker show-tick" name="usuario" id="usuario" title="Selecione usuário"
-         data-live-search="true" data-width="560px" required>
-          <option selected value> -- selecione usuário -- </option>
+          data-live-search="true" data-live-search-normalize="true" data-width="100%" data-size="7" required>
+          <option value="" {% if certificado and not certificado.usuario_id or not certificado and usuarios|length != 1 %}selected{% endif %}> -- selecione usuário -- </option>
           {% for usuario in usuarios %}
-            <option value="{{usuario.id}}" {% if usuarios|length == 1 %}selected{% endif %}>
+            <option value="{{usuario.id}}" {% if usuario.id == certificado.usuario_id or not certificado and forloop.first and forloop.last %}selected{% endif %}>
               {{usuario}}
-            </option>  
+            </option>
           {% endfor %}
         </select>
-      </label>
-    </div>
+      </div>
 
-    <div class="certificado-field">
-      <label for="data">
-        <span style="display:inline-block; width:7.5ex; text-align:right;">
-          {% lng "Data:" "Date:" %}
-        </span>
-        <input id="data" type="date" name="data" value="{{data|date:'Y-m-d'}}" required>
-      </label>
-    </div>
-
-    <div class="certificado-field">
-      <label for="tipo">
-        <span style="display:inline-block; width:7.5ex; text-align:right;">
-          {% lng "Tipo:" "Type:" %}
-        </span>
+      <div class="certificado-field">
+        <label for="tipo" class="certificado-rotulo">{% lng "Tipo de certificado" "Certificate type" %}</label>
         <select class="selectpicker show-tick" name="tipo" id="tipo" title="Selecione tipo de certificado"
-         data-live-search="true" data-width="560px" required>
-          <option disabled selected value=""> -- selecione tipo de certificado -- </option>
+          data-live-search="true" data-live-search-normalize="true" data-width="100%" data-size="7" required>
+          <option disabled value="" {% if not certificado.tipo_certificado_id %}selected{% endif %}> -- selecione tipo de certificado -- </option>
           {% for tipo in tipos_certificados %}
-            {% if tipo %}
-              <option value="{{tipo.id}}">
-              {{tipo.titulo}}
-            </option>  
-            {% endif %}
+            <option value="{{tipo.id}}" {% if tipo.id == certificado.tipo_certificado_id %}selected{% endif %}>{{tipo.titulo}}</option>
           {% endfor %}
         </select>
         <div id="tipo_validacao" class="mensagem-validacao-campo">
           {% lng "Selecione um tipo de certificado." "Select a certificate type." %}
         </div>
-      </label>
+      </div>
+
+      <div class="certificado-field">
+        <label for="data" class="certificado-rotulo">{% lng "Data" "Date" %}</label>
+        <input id="data" type="date" name="data" value="{% if certificado %}{{certificado.data|date:'Y-m-d'}}{% else %}{{data|date:'Y-m-d'}}{% endif %}" required>
+      </div>
+
+      <div class="certificado-field certificado-field--amplo" role="group" aria-labelledby="certificado-arquivo-rotulo">
+        <span id="certificado-arquivo-rotulo" class="certificado-rotulo">{% lng "Arquivo do certificado" "Certificate file" %}</span>
+        {% if certificado.documento %}
+          <p class="small mt-1">{% lng "Arquivo atual" "Current file" %}
+            <a href="{{certificado.documento.url}}" target="_blank" rel="noopener noreferrer">{{certificado.file_name}}</a>
+          </p>
+          {% include "selecionar_arquivo.html" with arquivo_nome="documento" arquivo_accept="*" required=False %}
+          <p class="small text-muted mt-1 mb-0">{% lng "Selecione um novo arquivo apenas se quiser substituir o atual." "Choose a new file only to replace the current one." %}</p>
+        {% else %}
+          {% include "selecionar_arquivo.html" with arquivo_nome="documento" arquivo_accept="*" required=True %}
+        {% endif %}
+      </div>
+
+      <div class="certificado-field certificado-field--amplo">
+        <label for="observacao" class="certificado-rotulo">
+          {% lng "Observação" "Notes" %} <small class="certificado-opcional">{% lng "(opcional)" "(optional)" %}</small>
+        </label>
+        <textarea id="observacao" name="observacao" rows="3" maxlength="1000">{% if certificado %}{{certificado.observacao|default_if_none:""}}{% else %}{{observacao}}{% endif %}</textarea>
+      </div>
     </div>
 
-    <div class="certificado-field certificado-field--full">
-      <label for="observacao">
-        {% lng "Observação:" "Observation:" %}
-      </label>
-      <textarea id="observacao" name="observacao" rows="3" cols="80" maxlength="1000">{{observacao}}</textarea>
+    <div class="certificado-actions">
+      {% if certificado %}
+        <a href="{% url 'carregar_certificado' %}" class="btn btn-outline-secondary">{% lng "Cancelar" "Cancel" %}</a>
+      {% endif %}
+      <button type="submit" class="btn btn-primary">
+        {% if certificado %}{% lng "Salvar alterações" "Save changes" %}{% else %}{% lng "Cadastrar Certificado" "Register Certificate" %}{% endif %}
+      </button>
     </div>
+  </form>
 
-    <div class="certificado-field certificado-field--full">
-      <label for="documento">
-        {% lng "Certificado:" "Certificate:" %}
-      </label>
-      {% include "selecionar_arquivo.html" with arquivo_nome="documento" arquivo_accept="*" required=True %}
-    </div>
-
-        </div>
-
-        <div class="certificado-actions">
-          <button type="submit" class="btn btn-primary">
-            {% lng "Cadastrar Certificado" "Register Certificate" %}
-          </button>
-        </div>
-
-      </form>
-    </div>
-  </div>
+  <section class="mb-4" aria-labelledby="certificados-recentes-titulo">
+    <h2 id="certificados-recentes-titulo" class="h5">{% lng "Certificados recentes" "Recent certificates" %}</h2>
+    {% if certificados_recentes %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover tabela-padrao">
+          <thead>
+            <tr>
+              <th scope="col">{% lng "Data do certificado" "Certificate date" %}</th>
+              <th scope="col">{% lng "Usuário" "User" %}</th>
+              <th scope="col">{% lng "Projeto" "Project" %}</th>
+              <th scope="col">{% lng "Tipo de certificado" "Certificate type" %}</th>
+              <th scope="col">{% lng "Arquivo" "File" %}</th>
+              <th scope="col">{% lng "Ação" "Action" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for recente in certificados_recentes %}
+              <tr{% if recente.pk == certificado.pk %} class="table-active"{% endif %}>
+                <td class="text-nowrap">{% lng_d recente.data %}</td>
+                <td>{% firstof recente.usuario.get_full_name "—" %}</td>
+                <td>
+                  {% if recente.projeto_id %}
+                    {% firstof recente.projeto.proposta.organizacao.nome recente.projeto.proposta.organizacao.sigla recente.projeto.proposta.nome_organizacao as organizacao %}
+                    [{% if organizacao %}{{organizacao}}{% else %}{% lng "Organização não definida" "Organization not specified" %}{% endif %}]
+                    {% firstof recente.projeto.titulo_final recente.projeto.proposta.titulo "—" %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{% firstof recente.tipo_certificado.titulo "—" %}</td>
+                <td>
+                  {% if recente.documento %}
+                    <a href="{{recente.documento.url}}" target="_blank" rel="noopener noreferrer"
+                      class="troca_lingua_title" title="Ver certificado"
+                      data-title_pt="Ver certificado" data-title_en="View certificate">
+                      <i class="fas fa-file-alt" aria-hidden="true"></i>
+                      <span class="sr-only">{% lng "Ver certificado" "View certificate" %}</span>
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'carregar_certificado' recente.pk %}" class="btn btn-sm btn-outline-primary"
+                    {% if recente.pk == certificado.pk %}aria-current="page"{% endif %}>
+                    {% lng "Editar" "Edit" %}
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>{% lng "Nenhum certificado cadastrado." "No certificates registered." %}</p>
+    {% endif %}
+  </section>
 
   <script>
+    {% if not certificado %}
+    const chavePreferenciasCertificado = 'carregar-certificado:{{ user.pk|stringformat:"s"|escapejs }}';
+    const validadePreferenciasCertificado = 24 * 60 * 60 * 1000;
+
+    window.addEventListener("pageshow", function () {
+      const campoTipo = document.getElementById("tipo");
+      const campoData = document.getElementById("data");
+      let preferencias = null;
+
+      try {
+        preferencias = JSON.parse(localStorage.getItem(chavePreferenciasCertificado));
+        if (preferencias && !(preferencias.expiraEm > Date.now())) {
+          preferencias = null;
+          localStorage.removeItem(chavePreferenciasCertificado);
+        }
+      } catch (erro) {
+        // O formulário também funciona com o armazenamento local indisponível.
+      }
+
+      const tipoSalvo = preferencias?.tipo;
+      const tipoDisponivel = Array.from(campoTipo.options).some(opcao => !opcao.disabled && opcao.value === tipoSalvo);
+      campoTipo.value = tipoDisponivel ? tipoSalvo : "";
+      campoData.value = preferencias?.data || "";
+      $(campoTipo).selectpicker("render");
+    });
+    {% endif %}
+
+    $("#form_carregar_certificado").on("mouseenter", ".bootstrap-select .dropdown-item", function() {
+      var texto = this.querySelector(".text");
+      if (texto && texto.scrollWidth > texto.clientWidth) {
+        this.title = texto.textContent.trim();
+      }
+    });
+
     function atualizaValidacaoTipoCertificado() {
       var campoTipo = $("#tipo");
       var tipoValido = !!campoTipo.val();
@@ -339,6 +411,7 @@
       return tipoValido;
     }
 
+    {% if not certificado %}
     // Atualiza o projeto em função do estudante selecionado
     $("#usuario").change(function() {
       
@@ -363,6 +436,7 @@
       });
 
     });
+    {% endif %}
 
     $("#tipo").on("changed.bs.select change", function() {
       atualizaValidacaoTipoCertificado();
@@ -373,7 +447,22 @@
       if (!tipoValido) {
         event.preventDefault();
         $("#tipo").selectpicker("toggle");
+        return;
       }
+
+      {% if not certificado %}
+      if (event.isDefaultPrevented() || !this.checkValidity()) return;
+
+      try {
+        localStorage.setItem(chavePreferenciasCertificado, JSON.stringify({
+          tipo: this.elements.tipo.value,
+          data: this.elements.data.value,
+          expiraEm: Date.now() + validadePreferenciasCertificado,
+        }));
+      } catch (erro) {
+        // O envio continua disponível mesmo sem armazenamento local.
+      }
+      {% endif %}
     });
 
   </script>

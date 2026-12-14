@@ -195,6 +195,12 @@
             </a>
           {% endif %}
 
+          {% if cadastrar_outro_certificado %}
+            <a href="{% url 'carregar_certificado' %}">
+              {% lng "Cadastrar outro certificado" "Register another certificate" %}
+            </a>
+          {% endif %}
+
           {% if request.user.eh_prof_a %}
             {% if ver_proposta %}
               <a href="{% url 'proposta_completa' ver_proposta.id %}">
