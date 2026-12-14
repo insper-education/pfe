@@ -218,16 +218,14 @@ class Projeto(models.Model):
         """Caso tenha titulo atualizado, retorna esse, senão retorna o original e único."""
         if self.titulo_final:
             return self.titulo_final
-        if not self.proposta.titulo:
+        if not self.proposta or not self.proposta.titulo:
             return "PROBLEMA NA IDENTIFICAÇÃO DO TÍTULO DO PROJETO"
         return self.proposta.titulo
     
     def get_titulo_org(self):
         """Retorna o título original da proposta com organização."""
-        if self.organizacao.sigla:
-            org = self.organizacao.sigla
-        else:
-            org = "ORG. NÃO DEFINIDA"
+        organizacao = self.organizacao
+        org = organizacao.sigla if organizacao and organizacao.sigla else "ORG. NÃO DEFINIDA"
         return "[" + org + "] " + self.get_titulo()
 
     def get_titulo_org_periodo(self):
@@ -244,7 +242,7 @@ class Projeto(models.Model):
     @property
     def organizacao(self):
         """Retorna a organização que foi definida na proposta."""
-        return self.proposta.organizacao
+        return self.proposta.organizacao if self.proposta else None
 
     def __str__(self):
         """Retorno padrão textual."""
