@@ -22,7 +22,7 @@
     }
 
     .proposta {
-        border: solid;
+        border: solid #000;
         width: 100%;
         max-width: 100vw;
         padding-top: 2px;
@@ -33,7 +33,7 @@
           flex-wrap: wrap;
         -ms-flex-pack: distribute;
           justify-content: space-around;
-        border-radius: 3px;
+        border-radius: 0;
     }
 
     .proposta-especial,
@@ -71,9 +71,9 @@
     .tipo-proposta {
       padding: .1rem .4rem;
       border: 1px solid currentColor;
-      border-radius: .35rem;
+      border-radius: 0;
       background-color: #fff;
-      color: var(--cor-tipo-proposta);
+      color: var(--cor-tipo-proposta, #000);
       font-size: .72rem;
       font-weight: 600;
     }
@@ -741,6 +741,7 @@
       |
       <span class="text-danger fw-bold">&reg;</span>: {% lng "Estudante com reprovação" "Student failed previous semester" %}
       <br>
+      <span class="tipo-proposta">{% lng "Regular" "Regular" %}</span>
       <span class="tipo-proposta tipo-proposta-internacional">{% lng "Internacional" "International" %}</span>
       <span class="tipo-proposta tipo-proposta-intercambio">{% lng "Intercâmbio" "Exchange" %}</span>
       <span class="tipo-proposta tipo-proposta-empreendendo">{% lng "Empreendedorismo" "Entrepreneurship" %}</span>
