@@ -174,7 +174,8 @@
     }
     
     .titulo_proposta {
-      display: inline;
+      display: inline-block;
+      line-height: 1.2;
     }
 
     .ferramentas-grupos {
@@ -625,6 +626,7 @@
           {% if proposta.intercambio %}proposta-intercambio{% endif %}
           {% if proposta.empreendendo %}proposta-empreendendo{% endif %}"
          data-propostaid="{{proposta.id|unlocalize}}" data-titulo="{{proposta.titulo|truncatechars:32}} ({{ proposta.organizacao.sigla }})"
+         data-organizacao="{{ proposta.organizacao.sigla|default:proposta.nome_organizacao|default_if_none:'' }}"
          data-perfs="{% for curso in proposta.cursos %}{{curso.sigla_curta}}{% if not forloop.last %},{% endif %}{% endfor %}">
           <div id="titulo{{proposta.id}}" class="etiqueta_proposta imprimir_div">
             <div>
@@ -765,6 +767,15 @@
         title="Sistema propõe uma montagem de grupos em função das opções, cursos, CR e interesses.{% if not user.eh_admin %} Você não tem privilégios suficientes.{% endif %}">
         {% lng "Montar Grupos Automaticamente" "Build Groups Automatically" %}</button>
 
+      <button type="button" class="btn btn-primary mb-1 troca_lingua_title" name="ver-recomendacoes-grupos" id="ver-recomendacoes-grupos"
+        aria-expanded="false" aria-controls="recomendacoes-grupos"
+        data-toggle="tooltip" data-html="true" animation="true"
+        data-title_pt="Analisa possíveies realocações de estudantes"
+        data-title_en="Analyse Assignment Suggestions"
+        title="Analisa possíveies realocações de estudantes"
+        {% lng "Recomendações de Alocação" "Assignment Suggestions" %}
+      </button>
+
       <button type="submit" class="btn btn-primary mb-1 troca_lingua_title" name="fechar"
         data-toggle="tooltip" data-html="true" animation="true"
         data-title_pt="Cria efetivamente os projetos na base de dados e avança para a seleção de orientadores.{% if not user.eh_admin %} Você não tem privilégios suficientes.{% endif %}"
@@ -772,8 +783,31 @@
         title="Cria efetivamente os projetos na base de dados e avança para a seleção de orientadores.{% if not user.eh_admin %} Você não tem privilégios suficientes.{% endif %}">
         {% lng "Formalizar Projetos" "Formalize Projects" %}</button>
 
+
+
     </div>
   </form>
+
+  <section id="recomendacoes-grupos" class="esconder border rounded p-3 mb-3"
+    aria-labelledby="recomendacoes-grupos-titulo" tabindex="-1" hidden>
+    <h2 id="recomendacoes-grupos-titulo" class="h5">{% lng "Recomendações de alocação" "Assignment suggestions" %}</h2>
+    <p class="small text-muted mb-3">{% lng "Cada sugestão é avaliada separadamente e mantém os grupos envolvidos com 3 ou 4 estudantes." "Each suggestion is evaluated independently and keeps the affected groups at 3 or 4 students." %}</p>
+    <div class="mb-3" hidden>
+      <h3 class="h6">{% lng "Transferências de grupos com 4 para grupos com 3" "Moves from groups of 4 to groups of 3" %}</h3>
+      <ul id="recomendacoes-transferencias" class="list-group"></ul>
+    </div>
+    <div class="mb-3" hidden>
+      <h3 class="h6">{% lng "Trocas que melhoram a opção dos dois estudantes" "Swaps that improve both students' choices" %}</h3>
+      <ul id="recomendacoes-trocas" class="list-group"></ul>
+    </div>
+    <div class="mb-3" hidden>
+      <h3 class="h6">{% lng "Trocas em ciclo entre três projetos com 4 estudantes" "Three-way swaps between groups of 4" %}</h3>
+      <ul id="recomendacoes-ciclos" class="list-group"></ul>
+    </div>
+    <p id="recomendacoes-vazias" class="small mb-0" hidden>
+      {% lng "Nenhuma recomendação para as alocações atuais." "No suggestions for the current assignments." %}
+    </p>
+  </section>
 
   <div>
     <b class="esconder" style="font-size: 18px;">
@@ -1233,7 +1267,7 @@
     function colorir_proposta(proposta) {
       var qtd = atualizarContadorIntegrantes(proposta);
       var especial = proposta.hasClass("proposta-especial");
-      var cor = qtd === 3 || qtd === 4 ? "lime" : "yellow";
+      var cor = qtd === 3 || qtd === 4 ? "#a8e5b2" : "#ffe58a";
       if (qtd === 0) cor = especial ? "#ffc1b6" : "tomato";
       proposta.css("background-color", cor);
       proposta.parent().css("opacity", qtd === 0 && !especial ? 0.4 : 1);
@@ -1333,6 +1367,7 @@
 
       var titulo = destino.data("titulo") || destino.find(".titulo_proposta").text().trim();
       atualizarTooltipEstudante(estudante, destino, titulo);
+      document.dispatchEvent(new Event("alocacaoGruposAlterada"));
     }
 
     function atualizarGraficoMovimento(anterior, atual) {
@@ -1508,6 +1543,8 @@
     }
 
   </script>
+
+<script src="{% static 'js/recomendacoes_grupos.js' %}"></script>
 
 {% comment %} Para o propor grupos automaticamente {% endcomment %}
 {% include "montando_grupos_auto.html" %}
