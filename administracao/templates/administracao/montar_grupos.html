@@ -113,8 +113,10 @@
         box-shadow: 4px 3px 5px 1px rgba(0,0,0,0.35);
     }
 
-    .dragging {
-        background-color: gold;
+    .estudante.dragging {
+      opacity: .45;
+      filter: saturate(.35);
+      box-shadow: none;
     }
 
     .opcao {
@@ -374,6 +376,22 @@
       font-weight: 700;
     }
 
+    .previa-prioridade-arraste {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1080;
+      max-width: calc(100vw - 1rem);
+      padding: .2rem .4rem;
+      border: 1px solid #dcd7e7;
+      border-radius: .35rem;
+      background: #fff;
+      color: #493276;
+      font-size: .75rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
     .contador-integrantes[data-previsao]::after {
       content: " → " attr(data-previsao);
     }
@@ -413,7 +431,8 @@
     }
 
     @media print {
-      .ferramentas-grupos {
+      .ferramentas-grupos,
+      .previa-prioridade-arraste {
         display: none;
       }
       .estudante.estudante-localizado,
@@ -479,6 +498,8 @@
 {% endblock %}
 
 {% block content %}
+
+  <div id="previa-prioridade-arraste" class="previa-prioridade-arraste" hidden></div>
 
   <div class="ferramentas-grupos esconder">
     <div class="acoes-ferramentas-grupos">
@@ -845,10 +866,12 @@
 
       var $draggedItem;
       var destinoEmPrevia = null;
+      var previaPrioridade = document.getElementById("previa-prioridade-arraste");
       var propostaLocalizada = null;
       var ultimoMovimento = null;
       var movimentoEmCurso = false;
       var podeSalvarMovimento = {{ user.eh_admin|yesno:"true,false" }};
+      var marcacoesPendentes = new WeakSet();
 
       function iniciarBuscaGrupos() {
         var formulario = document.getElementById("busca-grupos");
@@ -1154,7 +1177,7 @@
     }
 
     function mostrarMovimento(pt, en, erro) {
-      var aviso = $("#movimento-grupos");
+      var aviso = $("#movimento-grupos").removeAttr("data-erro-marcacao");
       aviso.find('[lang="pt"]').first().text(pt).attr("title", pt);
       aviso.find('[lang="en"]').first().text(en).attr("title", en);
       aviso.toggleClass("erro-movimento", Boolean(erro)).prop("hidden", false);
@@ -1277,29 +1300,60 @@
     }
 
     function limparPreviaDestino() {
+      previaPrioridade.hidden = true;
       if (!destinoEmPrevia) return;
       var destino = $(destinoEmPrevia);
       destino.removeClass("alvo-movimento alvo-completo alvo-excedido");
-      destino.children(".etiqueta_proposta").find(".contador-integrantes").removeAttr("data-previsao");
+      destino.children(".etiqueta_proposta").find(".contador-integrantes")
+        .removeAttr("data-previsao");
       destinoEmPrevia = null;
+    }
+
+    function rotuloPrioridade(prioridades, propostaId, ingles) {
+      if (propostaId === undefined) return ingles ? "Unassigned" : "Sem alocação";
+      var prioridade = prioridades[propostaId];
+      if (!prioridade) return ingles ? "Not ranked" : "Fora das opções";
+      return ingles ? "Choice #" + prioridade : prioridade + "ª opção";
+    }
+
+    function posicionarPreviaPrioridade(e) {
+      var margem = 8;
+      var x = Math.min(e.clientX + 14, window.innerWidth - previaPrioridade.offsetWidth - margem);
+      var y = e.clientY + 30;
+      if (y + previaPrioridade.offsetHeight > window.innerHeight - margem) {
+        y = e.clientY - previaPrioridade.offsetHeight - 16;
+      }
+      previaPrioridade.style.transform = "translate(" + Math.max(margem, x) + "px, " + Math.max(margem, y) + "px)";
     }
 
     function preverDestino(e) {
       if (!$draggedItem || movimentoEmCurso) return;
       e.preventDefault();
       var destino = $(e.currentTarget);
-      if (destino[0] === destinoEmPrevia) return;
+      if (destino[0] === destinoEmPrevia) {
+        posicionarPreviaPrioridade(e);
+        return;
+      }
 
       limparPreviaDestino();
-      if (destino[0] === $draggedItem.parent()[0]) return;
+      var origem = $draggedItem.parent();
+      if (destino[0] === origem[0]) return;
 
       destinoEmPrevia = destino[0];
       var prevista = destino.children(".estudante").length + 1;
       var projeto = destino.hasClass("proposta");
+      var prioridades = $draggedItem.data("prioridades") || {};
+      var ingles = localStorage.getItem("lingua") === "en";
+      var rotuloOrigem = rotuloPrioridade(prioridades, origem.data("propostaid"), ingles);
+      var rotuloDestino = rotuloPrioridade(prioridades, destino.data("propostaid"), ingles);
       destino.addClass("alvo-movimento")
         .toggleClass("alvo-completo", projeto && (prevista === 3 || prevista === 4))
         .toggleClass("alvo-excedido", projeto && prevista > 4);
-      destino.children(".etiqueta_proposta").find(".contador-integrantes").attr("data-previsao", prevista);
+      destino.children(".etiqueta_proposta").find(".contador-integrantes")
+        .attr("data-previsao", prevista);
+      previaPrioridade.textContent = rotuloOrigem + " → " + rotuloDestino;
+      previaPrioridade.hidden = false;
+      posicionarPreviaPrioridade(e);
     }
 
     function sairDoDestino(e) {
@@ -1313,12 +1367,17 @@
         e.preventDefault();
         return;
       }
-      $draggedItem = $(e.currentTarget).addClass("dragging");
+      var cartao = e.currentTarget;
+      $draggedItem = $(cartao);
       var transferencia = e.originalEvent && e.originalEvent.dataTransfer;
       if (transferencia) {
         transferencia.effectAllowed = "move";
         transferencia.setData("text/plain", $draggedItem[0].id);
       }
+      // Aplica a transparência depois que o navegador captura a imagem do arraste.
+      requestAnimationFrame(function () {
+        if ($draggedItem && $draggedItem[0] === cartao) $draggedItem.addClass("dragging");
+      });
     }
 
     function draggingEnded() {
@@ -1329,28 +1388,55 @@
       }
     }
 
-    function estrela_estudante(estudante, estado) {
+    function estrela(e) {
+      var cartao = e.currentTarget;
+      if (marcacoesPendentes.has(cartao)) return;
+
+      var estudante = $(cartao);
+      var marca = estudante.find(".estrela");
+      var anterior = Boolean(marca.text().trim());
+      var estudanteId = cartao.id.slice(9);
+      var aviso = $("#movimento-grupos");
+
+      function atualizarMarca(marcado) {
+        marca.text(marcado ? "★" : "");
+        document.dispatchEvent(new Event("marcacaoEstudanteAlterada"));
+      }
+
+      function falhaMarcacao() {
+        marcacoesPendentes.delete(cartao);
+        atualizarMarca(anterior);
+        var nome = estudante.find(".nome-estudante").text();
+        mostrarMovimento(
+          "Não foi possível confirmar a marcação de " + nome + ". Tente novamente.",
+          "The star for " + nome + " could not be confirmed. Please try again.",
+          true
+        );
+        aviso.attr("data-erro-marcacao", estudanteId);
+      }
+
+      if (podeSalvarMovimento) marcacoesPendentes.add(cartao);
+      atualizarMarca(!anterior);
+      if (!podeSalvarMovimento) return;
+
       $.ajax({
         url: "{% url 'estrela_estudante' %}",
         method: "POST",
         headers: {"X-CSRFToken": "{{ csrf_token }}", "X-Requested-With": "XMLHttpRequest"},
-        data: {
-          "estudante": estudante,
-          "estado": estado,
-        },
+        data: {estudante: estudanteId, estado: !anterior},
         dataType: "JSON",
-        success: function(data) {},
-        {% include "ajax_error_function.js" %}
+        success: function (dados) {
+          if (!dados || !dados.atualizado) {
+            falhaMarcacao();
+            return;
+          }
+          marcacoesPendentes.delete(cartao);
+          if (aviso.attr("data-erro-marcacao") === estudanteId) {
+            mostrarMovimento("Marcação salva.", "Star saved.");
+          }
+        },
+        error: falhaMarcacao
       });
-    }
-
-    function estrela(e) {
-      var estudante = $(e.currentTarget);
-      var marca = estudante.find(".estrela");
-      var marcado = !marca.text().trim();
-      marca.text(marcado ? "★" : "");
-      estrela_estudante(estudante[0].id.slice(9), marcado);
-      document.dispatchEvent(new Event("marcacaoEstudanteAlterada"));
     }
 
   </script>
