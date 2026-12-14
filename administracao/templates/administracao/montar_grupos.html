@@ -36,6 +36,48 @@
         border-radius: 3px;
     }
 
+    .proposta-especial,
+    .tipo-proposta-multiplo {
+      --cor-tipo-proposta: #65428a;
+    }
+
+    .proposta-especial {
+      border-color: var(--cor-tipo-proposta);
+      border-width: 5px;
+    }
+
+    .proposta-internacional:not(.proposta-intercambio, .proposta-empreendendo),
+    .tipo-proposta-internacional {
+      --cor-tipo-proposta: #174f87;
+    }
+
+    .proposta-intercambio:not(.proposta-internacional, .proposta-empreendendo),
+    .tipo-proposta-intercambio {
+      --cor-tipo-proposta: #086459;
+    }
+
+    .proposta-empreendendo:not(.proposta-internacional, .proposta-intercambio),
+    .tipo-proposta-empreendendo {
+      --cor-tipo-proposta: #824113;
+    }
+
+    .tipos-proposta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .25rem;
+      margin-top: .2rem;
+    }
+
+    .tipo-proposta {
+      padding: .1rem .4rem;
+      border: 1px solid currentColor;
+      border-radius: .35rem;
+      background-color: #fff;
+      color: var(--cor-tipo-proposta);
+      font-size: .72rem;
+      font-weight: 600;
+    }
+
     .sem_propostas {
       border: thin dotted #333333;
       background-color: #E0E0E0;
@@ -576,35 +618,54 @@
           </div>
         </div>
 
-        <div id="proposta{{proposta.id}}" class="proposta imprimir_div" 
+        <div id="proposta{{proposta.id}}"
+         class="proposta imprimir_div
+          {% if proposta.internacional or proposta.intercambio or proposta.empreendendo %}proposta-especial{% endif %}
+          {% if proposta.internacional %}proposta-internacional{% endif %}
+          {% if proposta.intercambio %}proposta-intercambio{% endif %}
+          {% if proposta.empreendendo %}proposta-empreendendo{% endif %}"
          data-propostaid="{{proposta.id|unlocalize}}" data-titulo="{{proposta.titulo|truncatechars:32}} ({{ proposta.organizacao.sigla }})"
          data-perfs="{% for curso in proposta.cursos %}{{curso.sigla_curta}}{% if not forloop.last %},{% endif %}{% endfor %}">
           <div id="titulo{{proposta.id}}" class="etiqueta_proposta imprimir_div">
-
-            <a target="_blank" rel="noopener noreferrer" class="ancora tip imprimir" data-tip="tip{{proposta.id}}" href="{% url 'proposta_completa' proposta.id %}" style="font-weight: 500; color: #000062;">
-            <div id="tip{{proposta.id}}" hidden="hidden">{% nospaces %}
-                  {% for opcaop in proposta.opcao_set.all %}
-                    {% if opcaop.alocado_na_proposta %}<u>{% endif %}
-                    {% if opcaop.aluno %}
-                      {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
-                      {CR: {{opcaop.aluno.cr|floatformat:2}}}
-                      {% if opcaop.aluno.reprovado_no_painel %} &reg;{% endif %}
-                      |{{opcaop.aderencia}}%|
-                    {% endif %}
-                    #{{opcaop.prioridade}}
-                    {% if opcaop.alocado_na_proposta %}</u>{% endif %}
-                    {% if not opcaop.tem_alocacao %}
-                      &#10140;&nbsp;<span class="atual{{opcaop.aluno_id}}"></span>
-                    {% endif %}
-                    <br>
-                  {% empty %}
-                    {% lng "Nenhum estudante escolheu essa proposta" "No student chose this proposal" %}
-                  {% endfor %}
-                  {% endnospaces %}
+            <div>
+              <a target="_blank" rel="noopener noreferrer" class="ancora tip imprimir" data-tip="tip{{proposta.id}}" href="{% url 'proposta_completa' proposta.id %}" style="font-weight: 500; color: #000062;">
+                <div id="tip{{proposta.id}}" hidden="hidden">{% nospaces %}
+                    {% for opcaop in proposta.opcao_set.all %}
+                      {% if opcaop.alocado_na_proposta %}<u>{% endif %}
+                      {% if opcaop.aluno %}
+                        {{opcaop.aluno.user.get_full_name}} [{{opcaop.aluno.curso2.sigla_curta}}]
+                        {CR: {{opcaop.aluno.cr|floatformat:2}}}
+                        {% if opcaop.aluno.reprovado_no_painel %} &reg;{% endif %}
+                        |{{opcaop.aderencia}}%|
+                      {% endif %}
+                      #{{opcaop.prioridade}}
+                      {% if opcaop.alocado_na_proposta %}</u>{% endif %}
+                      {% if not opcaop.tem_alocacao %}
+                        &#10140;&nbsp;<span class="atual{{opcaop.aluno_id}}"></span>
+                      {% endif %}
+                      <br>
+                    {% empty %}
+                      {% lng "Nenhum estudante escolheu essa proposta" "No student chose this proposal" %}
+                    {% endfor %}
+                    {% endnospaces %}
                 </div>
-            
-            <span class="titulo_proposta">{{proposta.titulo}}</span>
-            </a>
+                <span class="titulo_proposta">{{proposta.titulo}}</span>
+              </a>
+
+              {% if proposta.internacional or proposta.intercambio or proposta.empreendendo %}
+                <div class="tipos-proposta">
+                  {% if proposta.internacional %}
+                    <span class="tipo-proposta tipo-proposta-internacional">{% lng "Internacional" "International" %}</span>
+                  {% endif %}
+                  {% if proposta.intercambio %}
+                    <span class="tipo-proposta tipo-proposta-intercambio">{% lng "Intercâmbio" "Exchange" %}</span>
+                  {% endif %}
+                  {% if proposta.empreendendo %}
+                    <span class="tipo-proposta tipo-proposta-empreendendo">{% lng "Empreendedorismo" "Entrepreneurship" %}</span>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
             
             {% if proposta.organizacao and proposta.organizacao.nome %}
               <a class="ancora imprimir" href="{% url 'organizacao_completo' proposta.organizacao.id %}" style="font-weight: bold; color: darkblue;margin-left: auto; text-align: center; min-width: 21%;"
@@ -678,6 +739,11 @@
       <span class="estrela">&#9733;</span>: {% lng "Alguma observação sobre a alocação do estudante no projeto" "Some observation about the student's allocation in the project" %}
       |
       <span class="text-danger fw-bold">&reg;</span>: {% lng "Estudante com reprovação" "Student failed previous semester" %}
+      <br>
+      <span class="tipo-proposta tipo-proposta-internacional">{% lng "Internacional" "International" %}</span>
+      <span class="tipo-proposta tipo-proposta-intercambio">{% lng "Intercâmbio" "Exchange" %}</span>
+      <span class="tipo-proposta tipo-proposta-empreendendo">{% lng "Empreendedorismo" "Entrepreneurship" %}</span>
+      <span class="tipo-proposta tipo-proposta-multiplo">{% lng "Mais de um tipo" "Multiple types" %}</span>
     </small>
   </div>
   <hr style="margin-top: 2px;">
@@ -1166,9 +1232,11 @@
 
     function colorir_proposta(proposta) {
       var qtd = atualizarContadorIntegrantes(proposta);
-      var cor = qtd === 0 ? "tomato" : qtd === 3 || qtd === 4 ? "lime" : "yellow";
+      var especial = proposta.hasClass("proposta-especial");
+      var cor = qtd === 3 || qtd === 4 ? "lime" : "yellow";
+      if (qtd === 0) cor = especial ? "#ffc1b6" : "tomato";
       proposta.css("background-color", cor);
-      proposta.parent().css("opacity", qtd === 0 ? 0.4 : 1);
+      proposta.parent().css("opacity", qtd === 0 && !especial ? 0.4 : 1);
     }
 
     function mostrarLogotipoProposta() {
