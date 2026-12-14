@@ -40,6 +40,7 @@
       border: thin dotted #333333;
       background-color: #E0E0E0;
       width: 100%;
+      min-height: 2.75rem;
       padding-top: 2px;
       padding-bottom: 2px;
       display: -ms-flexbox;
@@ -278,6 +279,32 @@
       color: #686475;
     }
 
+    #busca-grupos-marcados {
+      flex: none;
+      min-width: 2rem;
+      min-height: 2rem;
+      padding: 0;
+      border: 0;
+      border-radius: .6rem;
+      background: transparent;
+      color: #675687;
+      font-size: 1rem;
+    }
+
+    #busca-grupos-marcados:hover {
+      background: #f4f2f7;
+    }
+
+    #busca-grupos-marcados[aria-pressed="true"] {
+      background: #fff0c9;
+      color: #7a4e00;
+    }
+
+    #busca-grupos-marcados:focus-visible {
+      outline: 2px solid #563d9c;
+      outline-offset: 2px;
+    }
+
     .busca-grupos-sugestoes {
       position: absolute;
       top: calc(100% + .3rem);
@@ -329,7 +356,8 @@
       outline-offset: 2px;
     }
 
-    .proposta.alvo-movimento {
+    .proposta.alvo-movimento,
+    .sem_propostas.alvo-movimento {
       box-shadow: 0 0 0 3px #7863a7;
     }
 
@@ -460,6 +488,10 @@
           <i class="fas fa-search busca-grupos-lupa" aria-hidden="true"></i>
           <input type="search" id="busca-grupos-nome" autocomplete="off" aria-describedby="busca-grupos-status"
             role="combobox" aria-autocomplete="list" aria-controls="busca-grupos-sugestoes" aria-expanded="false">
+          <button type="button" id="busca-grupos-marcados" aria-pressed="false">
+            <span aria-hidden="true">★</span>
+            <span class="sr-only">{% lng "Apenas estudantes com estrela" "Starred students only" %}</span>
+          </button>
           <button type="submit" id="busca-grupos-localizar" disabled></button>
           <ul id="busca-grupos-sugestoes" class="busca-grupos-sugestoes" role="listbox" aria-labelledby="busca-grupos-rotulo" hidden></ul>
         </div>
@@ -480,7 +512,7 @@
     </div>
   </div>
 
-  <div id="sem_proposta"{% if not estudantes_sem_proposta %} style="display:none;"{% endif %}>
+  <div id="sem_proposta">
     <div id="proposta_vazia" class="sem_propostas imprimir_div">
       <div id="titulo-1" class="etiqueta_proposta">
         <span class="titulo_proposta">{% lng "Estudantes sem alocação" "Unassigned students" %}</span>
@@ -651,7 +683,7 @@
         data-title_pt="Cria efetivamente os projetos na base de dados e avança para a seleção de orientadores.{% if not user.eh_admin %} Você não tem privilégios suficientes.{% endif %}"
         data-title_en="Effectively creates the projects in the database and advances to the advisor selection.{% if not user.eh_admin %} You do not have sufficient privileges.{% endif %}"
         title="Cria efetivamente os projetos na base de dados e avança para a seleção de orientadores.{% if not user.eh_admin %} Você não tem privilégios suficientes.{% endif %}">
-        {% lng "Fechar Projetos" "Close Projects" %}</button>
+        {% lng "Formalizar Projetos" "Formalize Projects" %}</button>
 
     </div>
   </form>
@@ -822,11 +854,13 @@
         var formulario = document.getElementById("busca-grupos");
         var campo = document.getElementById("busca-grupos-nome");
         var botao = document.getElementById("busca-grupos-localizar");
+        var filtroMarcados = document.getElementById("busca-grupos-marcados");
         var status = document.getElementById("busca-grupos-status");
         var lista = document.getElementById("busca-grupos-sugestoes");
         var resultados = [];
         var indice = -1;
         var sugestaoAtiva = -1;
+        var apenasMarcados = false;
 
         function normalizar(texto) {
           return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -834,13 +868,17 @@
 
         var estudantes = Array.from(document.querySelectorAll(".nome-estudante"), function (elemento) {
           var nome = elemento.textContent.trim();
-          return {nome: nome, chave: normalizar(nome), cartao: elemento.closest(".estudante")};
+          var cartao = elemento.closest(".estudante");
+          return {nome: nome, chave: normalizar(nome), cartao: cartao, marca: cartao.querySelector(".estrela")};
         }).sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
 
         function atualizarStatus() {
           var idioma = localStorage.getItem("lingua") || navigator.language;
           var ingles = !idioma.startsWith("pt");
-          campo.placeholder = ingles ? "Find student by name" : "Buscar estudante por nome";
+          campo.placeholder = apenasMarcados
+            ? (ingles ? "Find starred student" : "Buscar estudante marcado")
+            : (ingles ? "Find student by name" : "Buscar estudante por nome");
+          filtroMarcados.title = ingles ? "Starred students only" : "Apenas estudantes com estrela";
           botao.textContent = indice >= 0 && resultados.length > 1
             ? (ingles ? "Next" : "Próximo")
             : (ingles ? "Find" : "Localizar");
@@ -852,6 +890,8 @@
             status.textContent = ingles
               ? resultados.length + (resultados.length === 1 ? " student found" : " students found")
               : resultados.length + (resultados.length === 1 ? " estudante encontrado" : " estudantes encontrados");
+          } else if (apenasMarcados) {
+            status.textContent = ingles ? "No starred student found" : "Nenhum estudante marcado encontrado";
           } else {
             status.textContent = campo.value.trim() ? (ingles ? "No student found" : "Nenhum estudante encontrado") : "";
           }
@@ -885,15 +925,16 @@
           atualizarStatus();
         }
 
-        campo.addEventListener("input", function () {
+        function atualizarResultados(mostrarSugestoes) {
           var busca = normalizar(campo.value);
-          var termos = busca.split(/\s+/);
+          var termos = busca ? busca.split(/\s+/) : [];
           fecharSugestoes();
           if (indice >= 0) {
             resultados[indice].cartao.classList.remove("estudante-localizado");
             escondePropostas();
           }
-          resultados = busca ? estudantes.filter(function (estudante) {
+          resultados = (busca || apenasMarcados) ? estudantes.filter(function (estudante) {
+            if (apenasMarcados && !estudante.marca.textContent.trim()) return false;
             return termos.every(function (termo) { return estudante.chave.includes(termo); });
           }) : [];
           indice = -1;
@@ -906,8 +947,19 @@
             item.textContent = estudante.nome;
             return item;
           }));
-          abrirSugestoes();
+          if (mostrarSugestoes) abrirSugestoes();
           atualizarStatus();
+        }
+
+        campo.addEventListener("input", function () { atualizarResultados(true); });
+        filtroMarcados.addEventListener("click", function () {
+          apenasMarcados = !apenasMarcados;
+          filtroMarcados.setAttribute("aria-pressed", String(apenasMarcados));
+          campo.focus({preventScroll: true});
+          atualizarResultados(true);
+        });
+        document.addEventListener("marcacaoEstudanteAlterada", function () {
+          if (apenasMarcados) atualizarResultados(!lista.hidden);
         });
 
         campo.addEventListener("keydown", function (evento) {
@@ -1182,7 +1234,6 @@
       if (origem.is("#proposta_vazia") || destino.is("#proposta_vazia")) {
         atualizarContadorIntegrantes($("#proposta_vazia"));
       }
-      $("#sem_proposta").toggle($("#proposta_vazia .estudante").length > 0);
       atualizar_count_propostas();
       if (estudante.hasClass("estudante-localizado")) escondePropostas();
 
@@ -1240,13 +1291,14 @@
       if (destino[0] === destinoEmPrevia) return;
 
       limparPreviaDestino();
-      if (!destino.hasClass("proposta") || destino[0] === $draggedItem.parent()[0]) return;
+      if (destino[0] === $draggedItem.parent()[0]) return;
 
       destinoEmPrevia = destino[0];
       var prevista = destino.children(".estudante").length + 1;
+      var projeto = destino.hasClass("proposta");
       destino.addClass("alvo-movimento")
-        .toggleClass("alvo-completo", prevista === 3 || prevista === 4)
-        .toggleClass("alvo-excedido", prevista > 4);
+        .toggleClass("alvo-completo", projeto && (prevista === 3 || prevista === 4))
+        .toggleClass("alvo-excedido", projeto && prevista > 4);
       destino.children(".etiqueta_proposta").find(".contador-integrantes").attr("data-previsao", prevista);
     }
 
@@ -1267,7 +1319,6 @@
         transferencia.effectAllowed = "move";
         transferencia.setData("text/plain", $draggedItem[0].id);
       }
-      $("#sem_proposta").show();
     }
 
     function draggingEnded() {
@@ -1275,7 +1326,6 @@
       if ($draggedItem) {
         $draggedItem.removeClass("dragging");
         $draggedItem = null;
-        $("#sem_proposta").toggle($("#proposta_vazia .estudante").length > 0);
       }
     }
 
@@ -1295,16 +1345,12 @@
     }
 
     function estrela(e) {
-      var target = $(e.target).closest(".estudante");
-      estudante_id = target[0].id.slice(9);
-      atual = "#estr" + estudante_id
-      if($(atual).html() == "") {
-        $(atual).html("&#9733;");
-        estrela_estudante(estudante_id, true);
-      } else {
-        $(atual).html("");
-        estrela_estudante(estudante_id, false);
-      }
+      var estudante = $(e.currentTarget);
+      var marca = estudante.find(".estrela");
+      var marcado = !marca.text().trim();
+      marca.text(marcado ? "★" : "");
+      estrela_estudante(estudante[0].id.slice(9), marcado);
+      document.dispatchEvent(new Event("marcacaoEstudanteAlterada"));
     }
 
   </script>
