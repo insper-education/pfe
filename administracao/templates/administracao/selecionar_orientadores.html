@@ -88,7 +88,14 @@
 
       {% for projeto in projetos %}
         <div class="projeto_sel">
-          <a href="{% url 'organizacao_completo' projeto.organizacao.id %}" class="dark-blue-bold">{{ projeto.organizacao.nome }}</a> -
+          {% if projeto.organizacao %}
+            <a href="{% url 'organizacao_completo' projeto.organizacao.pk %}" class="dark-blue-bold">{{ projeto.organizacao.nome }}</a>
+          {% elif projeto.proposta.nome_organizacao %}
+            <span class="dark-blue-bold">{{ projeto.proposta.nome_organizacao }}</span>
+          {% else %}
+            <span class="dark-blue-bold">{% lng "Organização não definida" "Organization not specified" %}</span>
+          {% endif %}
+          -
           <a href="{% url 'projeto_infos' projeto.id %}">{{projeto.get_titulo}}</a>
           <br>
 
