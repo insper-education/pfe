@@ -542,6 +542,21 @@
 
 {% block content %}
 
+  {% if confirmar_grupos_desbalanceados %}
+    <form method="post" class="alert alert-warning py-2 esconder" aria-labelledby="aviso-grupos-desbalanceados">
+      {% csrf_token %}
+      <p id="aviso-grupos-desbalanceados" class="mb-2">
+        {% lng "Há grupos com menos de 3 ou mais de 4 estudantes. Deseja fechar os projetos assim mesmo?" "Some groups have fewer than 3 or more than 4 students. Close the projects anyway?" %}
+      </p>
+      <button type="submit" class="btn btn-primary btn-sm mr-2" name="fechar" value="confirmado">
+        {% lng "Fechar mesmo assim" "Close anyway" %}
+      </button>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'montar_grupos' %}">
+        {% lng "Voltar à montagem" "Back to group planning" %}
+      </a>
+    </form>
+  {% endif %}
+
   <div id="previa-prioridade-arraste" class="previa-prioridade-arraste" hidden></div>
 
   <div class="ferramentas-grupos esconder">

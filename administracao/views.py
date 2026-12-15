@@ -1083,13 +1083,13 @@ def montar_grupos(request):
 
     mensagem_aviso = {}
     mensagem = ""
+    confirmar_grupos_desbalanceados = False
     if editar and "fechar" in request.POST:
-        if any(len(grupo) not in (3, 4) for grupo in grupos.values()):
-            mensagem_aviso = {
-                "pt": "Ajuste os grupos desbalanceados para 3 ou 4 estudantes antes de fechar os projetos.",
-                "en": "Adjust unbalanced groups to 3 or 4 students before closing the projects.",
-            }
-        else:
+        confirmar_grupos_desbalanceados = (
+            request.POST["fechar"] != "confirmado"
+            and any(len(grupo) not in (3, 4) for grupo in grupos.values())
+        )
+        if not confirmar_grupos_desbalanceados:
             for proposta in propostas:
                 alocados = grupos.get(proposta.pk)
                 if alocados:  # pelo menos um estudante no projeto
@@ -1150,6 +1150,7 @@ def montar_grupos(request):
     context = {
         "titulo": { "pt": "Planejamento de Grupos por Proposta", "en": "Planning Groups by Proposal" },
         "mensagem_aviso": mensagem_aviso,
+        "confirmar_grupos_desbalanceados": confirmar_grupos_desbalanceados,
         "configuracao": configuracao,
         "propostas": propostas,
         "estudantes_sem_proposta": cartoes[None],
