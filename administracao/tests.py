@@ -1,4 +1,6 @@
+from html.parser import HTMLParser
 from io import StringIO
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from django.core.management import call_command
@@ -9,10 +11,43 @@ from django.urls import reverse
 
 from administracao.alocacao_grupos import ESCALA_PONTOS, otimizar_grupos
 from administracao.models import TextgraderAccessLog
-from projetos.models import Organizacao, Projeto, Proposta
+from projetos.models import Conexao, Organizacao, Projeto, Proposta
+from users.models import PFEUser, Parceiro
 
 
 class FecharConexoesTemplateTests(SimpleTestCase):
+    def test_renderiza_funcoes_marcadas_conforme_conexoes_salvas(self):
+        organizacao = Organizacao(pk=1)
+        parceiro = Parceiro(pk=2, user=PFEUser(first_name="Ana"))
+        projeto_anterior = Projeto(pk=8, ano=2025, semestre=2, titulo_final="Projeto anterior")
+        parceiro.conexoes_anteriores = [
+            Conexao(projeto=projeto_anterior, gestor_responsavel=True),
+            Conexao(projeto=projeto_anterior, mentor_tecnico=True, colaboracao=True),
+        ]
+        organizacao._prefetched_objects_cache = {"parceiro_set": [parceiro]}
+        projeto = Projeto(pk=3, proposta=Proposta(pk=4, organizacao=organizacao))
+        projeto._prefetched_objects_cache = {"conexao_set": [
+            Conexao(parceiro=parceiro, gestor_responsavel=True),
+            Conexao(parceiro=parceiro, recursos_humanos=True),
+            Conexao(parceiro_id=5, mentor_tecnico=True),
+        ]}
+
+        with patch.object(Proposta, "contatos") as contatos:
+            contatos.filter.return_value = []
+            html = render_to_string("administracao/fechar_conexoes.html", {"projetos": [projeto], "csrf_token": "teste"})
+
+        estados = {}
+
+        class CamposConexao(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                atributos = dict(attrs)
+                if tag == "input" and "conexao" in atributos.get("class", "").split():
+                    estados[atributos["name"]] = "checked" in atributos
+
+        CamposConexao().feed(html)
+        self.assertEqual(estados, {"gestor_responsavel": True, "mentor_tecnico": False, "recursos_humanos": True})
+        self.assertIn('title="2025.2 · Projeto anterior · GR, MT"', html)
+
     def test_renderiza_projetos_sem_organizacao_ou_proposta(self):
         organizacao = Organizacao(pk=3, nome="Organização cadastrada")
         organizacao._prefetched_objects_cache = {"parceiro_set": []}
@@ -29,13 +64,17 @@ class FecharConexoesTemplateTests(SimpleTestCase):
                 contatos_administrativos="Contato administrativo",
             )),
         ]
-        html = render_to_string("administracao/fechar_conexoes.html", {"projetos": projetos, "csrf_token": "teste"})
+        contato = SimpleNamespace(nome="Contato estruturado", email="contato@example.com")
+        with patch.object(Proposta, "contatos") as contatos:
+            contatos.filter.side_effect = lambda tipo: [contato] if tipo == "T" else []
+            html = render_to_string("administracao/fechar_conexoes.html", {"projetos": projetos, "csrf_token": "teste"})
 
         self.assertIn("Organização não definida", html)
         self.assertIn("Projeto sem proposta vinculada.", html)
         self.assertIn("PROBLEMA NA IDENTIFICAÇÃO DO TÍTULO DO PROJETO", html)
         self.assertIn("Parceiro informado", html)
         self.assertIn("Contato técnico", html)
+        self.assertIn('data-email-contato="contato@example.com"', html)
         self.assertIn(reverse("organizacao_completo", args=[organizacao.pk]), html)
         self.assertIn(f"organizacao={organizacao.pk}&proposta=3", html)
         self.assertNotIn("organizacao=&", html)

@@ -17,35 +17,125 @@
       border: 1px solid #ccc;
       padding: 12px;
       margin-bottom: 5px;
-      rouding: 5px;
       border-radius: 5px;
       background: #FFFFFF;
     }
 
     #lista_projetos {
-      display: block;
-      width: calc(100% - 29em);
+      --cor-contato-tecnico: #17558f;
+      --cor-contato-administrativo: #82471f;
+    }
+
+    .projeto-contatos {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 1rem;
+      margin-top: .75rem;
+    }
+
+    .tabela-contatos {
+      border-collapse: separate;
+      border-spacing: 0 6px;
+      margin-bottom: 0;
+    }
+
+    .tabela-contatos-container {
+      padding: 0 3px;
+    }
+
+    .tabela-contatos td {
+      vertical-align: middle;
+    }
+
+    .nomes_conec a {
+      overflow-wrap: anywhere;
     }
 
     .contatos_apres {
-      border:1px solid grey;
-      padding: 2px 4px 2px 4px;
-      margin: 6px 2px 2px 10px;
+      border: 2px solid var(--cor-contato);
+      padding: .5rem;
+      margin-bottom: .5rem;
       border-radius: 5px;
-      width: 90%;
     }
 
-    @media screen and (max-width: 1200px) {
-      #lista_projetos {
-        width: 100%;
-      }
-      .contatos_apres {
-        width: calc(100% - 8px);
-      }
+    .funcao-contato {
+      margin-bottom: 0;
     }
 
-    .btn-outline-success:hover {
-      background-color: lightgreen !important;
+    .funcao-contato .conexao:checked + .btn {
+      background-color: #26723e;
+      border-color: #26723e;
+      color: #fff;
+    }
+
+    .funcao-contato .conexao:focus-visible + .btn {
+      outline: 2px solid #215f96;
+      outline-offset: 2px;
+    }
+
+    .funcao-contato .conexao:disabled + .btn {
+      cursor: wait;
+      opacity: .6;
+    }
+
+    .contato-tecnico {
+      --cor-contato: var(--cor-contato-tecnico);
+    }
+
+    .contato-administrativo {
+      --cor-contato: var(--cor-contato-administrativo);
+    }
+
+    .cartao-contato {
+      border-color: var(--cor-contato);
+    }
+
+    .linha-contato.contato-tecnico,
+    .linha-contato.contato-administrativo {
+      outline: 2px solid var(--cor-contato);
+      outline-offset: -1px;
+    }
+
+    .linha-contato.contato-tecnico.contato-administrativo {
+      outline-color: var(--cor-contato-tecnico);
+      box-shadow: 0 0 0 2px var(--cor-contato-administrativo);
+    }
+
+    .linha-contato.linha-localizada td {
+      background-color: #fff0b8;
+    }
+
+    .linha-contato.linha-localizada:focus {
+      outline: 2px solid #9b5a13;
+      outline-offset: 1px;
+    }
+
+    .tooltip-historico-conexao .tooltip-inner {
+      max-width: min(32rem, 90vw);
+      text-align: left;
+      white-space: pre-line;
+    }
+
+    .rotulo-contato {
+      border: 1px solid currentColor;
+      color: var(--cor-contato);
+    }
+
+    .rodape-conexoes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem 1rem;
+      border-top: 1px solid #d8dee5;
+      margin: 1rem 0;
+      padding-top: .75rem;
+    }
+
+    @media screen and (max-width: 1000px) {
+      .projeto-contatos {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
   </style>
@@ -54,12 +144,17 @@
 
 {% block content %}
 
-  <div id="lista_projetos">
+  <div id="lista_projetos" data-pode-salvar="{{ user.eh_admin|yesno:'true,false' }}">
   {% if projetos %}
+    <div id="filtro-projetos-conexoes" class="mb-3" hidden>
+      <label class="mb-0 mr-2"><input type="checkbox" id="so-conexoes-pendentes"> {% lng "Só pendências" "Pending only" %}</label>
+      <span id="contagem-conexoes-pendentes" class="small text-muted" role="status" aria-atomic="true"></span>
+    </div>
 
     {% for projeto in projetos %}
     {% with organizacao=projeto.organizacao %}
-    <div class="projeto_sel" >
+    <div class="projeto_sel" data-tem-organizacao="{% if organizacao.pk %}true{% else %}false{% endif %}">
+      <h2 class="h6 mb-1">
       {% if organizacao.pk %}
         <a href="{% url 'organizacao_completo' organizacao.pk %}" class="dark-blue-bold">{{ organizacao.nome }}</a>
       {% elif projeto.proposta.nome_organizacao %}
@@ -68,69 +163,85 @@
         <strong>{% lng "Organização não definida" "Organization not specified" %}</strong>
       {% endif %} -
       <a href="{% url 'projeto_infos' projeto.id %}"> {{projeto.get_titulo}}</a>
-      <br>
-      
+      </h2>
+      <p class="resumo-conexoes small text-muted mb-0"></p>
+
+      <div class="projeto-contatos">
+        <section>
+          <h3 class="h6">{% lng "Contatos cadastrados" "Registered contacts" %}</h3>
       {% if organizacao.pk %}
       {% with conexoes=projeto.conexao_set.all %}
-      <table class="table table-borderless table-sm" style="width: 51.5em; border-collapse:separate; border-spacing: 4px 6px; margin-left: 6px; margin-right: 12px; margin-bottom: 6px; border: 0px;">
+      <div class="table-responsive tabela-contatos-container">
+      <table class="table table-borderless table-sm tabela-contatos">
         <tbody>
           {% for parceiro in organizacao.parceiro_set.all %}
-            <tr style="background: #F0F0F0; line-height:1; height: 1px;">
-              <td class="nomes_conec" style="width: 97%;  vertical-align: middle;">
-                <a href="{% url 'parceiro_detail' parceiro.id %}">{{ parceiro.user.get_full_name }}</a>
+            <tr class="linha-contato" style="background: #F0F0F0; line-height:1; height: 1px;"
+              tabindex="-1"
+              data-email="{{parceiro.user.email}}" data-nome="{{parceiro.user.get_full_name}}"
+              data-nome-registro="{{parceiro.user.first_name}} {{parceiro.user.last_name}}"
+              data-nome-social="{{parceiro.user.nome_social|default_if_none:''}}">
+              <td class="nomes_conec">
+                {% with historico=parceiro.conexoes_anteriores|historico_funcoes %}
+                  <a href="{% url 'parceiro_detail' parceiro.id %}"{% if historico %} class="historico-conexao" title="{{historico}}"{% endif %}>{{ parceiro.user.get_full_name }}</a>
+                {% endwith %}
                 <a href="mailto:{{parceiro.user.email}}"> &lt;{{parceiro.user.email}}&gt;</a>
-                {% if parceiro..user.observacoes %}&nbsp;&nbsp;obs: {{parceiro..user.observacoes}}{% endif %}
+                <span class="badge rotulo-contato contato-tecnico" hidden>{% lng "Técnico" "Technical" %}</span>
+                <span class="badge rotulo-contato contato-administrativo" hidden>{% lng "Administrativo" "Administrative" %}</span>
+                {% if parceiro.user.observacoes %}<small>{{parceiro.user.observacoes}}</small>{% endif %}
+                <div class="estado-conexao small" role="status" aria-atomic="true"></div>
               </td>
               {% with conexao=conexoes|get_conexao:parceiro %}
-                  <td style="text-align: center; padding: 0px; width: 1%; height: inherit;">
-                      <div class="btn-group-toggle" data-toggle="buttons" style="height: 100%;">
-                        <label class="btn btn-outline-success btn-sm
-                        {% if conexao and conexao.gestor_responsavel %}active{% endif %}
-                        " style="padding-bottom: 1px; padding-top: 1px; height: 100%; display: flex; align-items: center;">
-                          <input class="conexao" type="checkbox" data-projeto="{{projeto.id}}"
-                                 name="gestor_responsavel" value="{{parceiro.id}}" checked>GR</label>
-                      </div>
-                    </td>
-                  <td style="text-align: center; padding: 0px; width: 1%; height: inherit;">
-                      <div class="btn-group-toggle" data-toggle="buttons" style="height: 100%;">
-                        <label class="btn btn-outline-success btn-sm
-                        {% if conexao and conexao.mentor_tecnico %}active{% endif %}
-                        " style="padding-bottom: 1px; padding-top: 1px; height: 100%; display: flex; align-items: center;">
-                          <input class="conexao" type="checkbox" data-projeto="{{projeto.id}}"
-                                 name="mentor_tecnico" value="{{parceiro.id}}" checked>MT</label>
-                      </div>
-                    </td>
-                  <td style="text-align: center; padding: 0px; width: 1%; height: inherit;">
-                      <div class="btn-group-toggle" data-toggle="buttons" style="height: 100%;">
-                        <label class="btn btn-outline-success btn-sm
-                        {% if conexao and conexao.recursos_humanos %}active{% endif %}
-                        " style="padding-bottom: 1px; padding-top: 1px; height: 100%; display: flex; align-items: center;">
-                          <input class="conexao" type="checkbox" data-projeto="{{projeto.id}}"
-                                 name="recursos_humanos" value="{{parceiro.id}}" checked>AA</label>
-                      </div>
-                    </td>
+                <td class="text-center">
+                  <label class="funcao-contato">
+                    <input class="conexao sr-only" type="checkbox" data-projeto="{{projeto.id}}"
+                      name="gestor_responsavel" value="{{parceiro.id}}" {% if conexao.gestor_responsavel %}checked{% endif %}>
+                    <span class="btn btn-outline-success btn-sm"><span aria-hidden="true">GR</span><span class="sr-only">{% lng "Gestor responsável" "Responsible manager" %}</span></span>
+                  </label>
+                </td>
+                <td class="text-center">
+                  <label class="funcao-contato">
+                    <input class="conexao sr-only" type="checkbox" data-projeto="{{projeto.id}}"
+                      name="mentor_tecnico" value="{{parceiro.id}}" {% if conexao.mentor_tecnico %}checked{% endif %}>
+                    <span class="btn btn-outline-success btn-sm"><span aria-hidden="true">MT</span><span class="sr-only">{% lng "Mentor técnico" "Technical mentor" %}</span></span>
+                  </label>
+                </td>
+                <td class="text-center">
+                  <label class="funcao-contato">
+                    <input class="conexao sr-only" type="checkbox" data-projeto="{{projeto.id}}"
+                      name="recursos_humanos" value="{{parceiro.id}}" {% if conexao.recursos_humanos %}checked{% endif %}>
+                    <span class="btn btn-outline-success btn-sm"><span aria-hidden="true">AA</span><span class="sr-only">{% lng "Apoio administrativo" "Administrative support" %}</span></span>
+                  </label>
+                </td>
               {% endwith %}
             </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">{% lng "Nenhum contato cadastrado para esta organização." "No contacts registered for this organization." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
+      </div>
       {% endwith %}
+      {% else %}
+        <p class="text-muted">{% lng "Vincule uma organização para definir as conexões." "Link an organization to set the connections." %}</p>
       {% endif %}
+        </section>
 
+        <section class="contatos-proposta">
+          <h3 class="h6">{% lng "Contatos da proposta" "Proposal contacts" %}</h3>
       {% if projeto.proposta %}
-      <div class="contatos_apres" style="background: #F5F5F5;">
+      {% comment %} <div class="contatos_apres" style="background: #F5F5F5;">
         <strong>{% lng "Proposta criado por" "Proposal created by" %}:</strong>
         {{projeto.proposta.nome}} 
         <a href="mailto:{{projeto.proposta.email}}">&lt;{{projeto.proposta.email}}&gt;</a>
-      </div>
-      <div class="contatos_apres" style="background: #F5F5F5;">
+      </div> {% endcomment %}
+      <div class="contatos_apres contato-tecnico" data-tipo-contato="tecnico" style="background: #F5F5F5;">
         <strong>
           {% lng "Contatos Técnicos apresentados na Proposta" "Technical Contacts presented in the Proposal" %}
         </strong><br>
         <div class="row g-2 ml-1 mt-2">
           {% if projeto.proposta.contatos_tecnicos.strip %}
             <div class="col-11">
-              <div class="card shadow-sm mb-2 border-primary">
+              <div class="card shadow-sm mb-2 cartao-contato" data-texto-contato="{{projeto.proposta.contatos_tecnicos}}">
                 <div class="card-body py-1 pl-2 pr-1">
                   {{projeto.proposta.contatos_tecnicos|linebreaks|bleach_urlize|safe}}
                   {% if organizacao.pk %}
@@ -144,10 +255,10 @@
                 </div>
               </div>
             </div>
-          {% elif projeto.proposta|contatos_tec %}
+          {% endif %}
             {% for contato in projeto.proposta|contatos_tec %}
               <div class="col-md-6 col-lg-4">
-                <div class="card shadow-sm mb-2 border-primary">
+                <div class="card shadow-sm mb-2 cartao-contato" data-nome-contato="{{contato.nome|default_if_none:''}}" data-email-contato="{{contato.email|default_if_none:''}}">
                   <div class="card-body py-1 pl-2 pr-1">
                     <h6 class="card-title mb-1">
                       <i class="fa fa-user-circle text-primary"></i> {{ contato.nome }}
@@ -183,23 +294,24 @@
                   </div>
                 </div>
               </div>
+            {% empty %}
+              {% if not projeto.proposta.contatos_tecnicos.strip %}
+                <span style="color: red;">
+                  {% lng "Não foram informados contatos técnicos na proposta." "No technical contacts were informed in the proposal." %}
+                </span>
+              {% endif %}
             {% endfor %}
-          {% else %}
-            <span style="color: red;">
-              {% lng "Não foram informados contatos técnicos na proposta." "No technical contacts were informed in the proposal." %}
-            </span>
-          {% endif %}
         </div>
       </div>
 
-      <div class="contatos_apres" style="background: #F5F5F5;">
+      <div class="contatos_apres contato-administrativo" data-tipo-contato="administrativo" style="background: #F5F5F5;">
         <strong>
-          {% lng "Contatos Administrativos apresentados na Propota" "Administrative Contacts presented in the Proposal" %}
+          {% lng "Contatos Administrativos apresentados na Proposta" "Administrative Contacts presented in the Proposal" %}
         </strong><br>
         <div class="row g-2 ml-1 mt-2">
           {% if projeto.proposta.contatos_administrativos.strip %}
             <div class="col-11">
-              <div class="card shadow-sm mb-2 border-primary">
+              <div class="card shadow-sm mb-2 cartao-contato" data-texto-contato="{{projeto.proposta.contatos_administrativos}}">
                 <div class="card-body py-1 pl-2 pr-1">
                   {{projeto.proposta.contatos_administrativos|linebreaks|bleach_urlize|safe}}
                   {% if organizacao.pk %}
@@ -213,10 +325,10 @@
                 </div>
               </div>
             </div>
-          {% elif projeto.proposta|contatos_adm %}
+          {% endif %}
             {% for contato in projeto.proposta|contatos_adm %}
               <div class="col-md-6 col-lg-4">
-                <div class="card shadow-sm mb-2 border-primary">
+                <div class="card shadow-sm mb-2 cartao-contato" data-nome-contato="{{contato.nome|default_if_none:''}}" data-email-contato="{{contato.email|default_if_none:''}}">
                   <div class="card-body py-1 pl-2 pr-1">
                     <h6 class="card-title mb-1">
                       <i class="fa fa-user-circle text-primary"></i> {{ contato.nome }}
@@ -253,56 +365,251 @@
                 </div>
               </div>
             {% endfor %}
-          {% endif %}
         </div>
       </div>
 
       {% else %}
         <div class="text-muted">{% lng "Projeto sem proposta vinculada." "Project has no linked proposal." %}</div>
       {% endif %}
+        </section>
+      </div>
     </div>
     {% endwith %}
     {% endfor %}
+    <p id="sem-conexoes-pendentes" hidden>{% lng "Nenhum projeto com pendências." "No projects with pending items." %}</p>
 
   {% else %}
     {% lng "Não existem projetos fechados nesse semestre." "There are no closed projects in this semester." %}
     <br><br>
   {% endif %}
 
-  <small>{% lng "GR: Gestor Responsável | MT: Mentor Técnico | AA: Apoio Administrativo" "GR: Responsible Manager | MT: Technical Mentor | AA: Administrative Support" %}</small>
-  <br><br>
-  <b>{% lng "Total de projetos" "Total of projects" %}:</b>
-  {{projetos|length}}<br>
-
+    <footer class="rodape-conexoes">
+      <div class="small">
+        <div><strong>{% lng "Total de projetos" "Total projects" %}</strong> {{projetos|length}}</div>
+        <div class="text-muted">{% lng "GR: Gestor Responsável | MT: Mentor Técnico | AA: Apoio Administrativo" "GR: Responsible Manager | MT: Technical Mentor | AA: Administrative Support" %}</div>
+      </div>
+      <a href="{% url 'projetos_fechados' %}" class="btn btn-outline-primary">
+        {% lng "Visualizar projetos fechados" "View closed projects" %}
+        <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>
+      </a>
+    </footer>
   </div>
 
-  <br>
-  <h5>Links:</h5>
-  <ul>
-    <li><a href="{% url 'projetos_fechados' %}"> 
-      {% lng "Visualizar Projetos Fechados" "View Closed Projects" %}
-    </a></li>
-  </ul>
+  <template id="acao-localizar-contato">
+    <button type="button" class="btn btn-link btn-sm px-0 mr-2">
+      <i class="fas fa-crosshairs mr-1" aria-hidden="true"></i>{% lng "Localizar" "Locate" %}<span class="nome-localizar-contato"></span>
+    </button>
+  </template>
 
   <script>
-    $(".conexao").change(function(evt){
-      
-      $.ajax({
-        url: "{% url 'seleciona_conexoes' %}?projeto="+evt.target.dataset.projeto,
-        data: {
-          "csrfmiddlewaretoken": "{{ csrf_token }}",
-          "tipo": evt.target.name,
-          "parceiro_id": evt.target.value,
-          "checked": evt.target.checked,
-        },
-        type: "POST",
-        dataType: "json",
-        success: function (data) {
-          {% comment %} if (data.atualizado) {} {% endcomment %}
-        },
-        {% include "ajax_error_function.js" %}
+    function destacarContatosIndicados(projeto, modeloLocalizar) {
+      const normalizarNome = nome => (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const normalizarEmail = email => (email || "").trim().toLowerCase();
+      const padraoEmail = /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+      const parceiros = Array.from(projeto.querySelectorAll(".linha-contato"), linha => ({
+        linha,
+        email: normalizarEmail(linha.dataset.email),
+        nomes: [linha.dataset.nome, linha.dataset.nomeRegistro, linha.dataset.nomeSocial].map(normalizarNome).filter(Boolean),
+      }));
+      const encontrados = new Set();
+      const semCorrespondencia = new Set();
+      let textosParaConferir = 0;
+      let linhaLocalizada;
+      let prazoDestaque;
+
+      function adicionarLocalizadores(cartao, correspondentes, mostrarNome) {
+        if (!correspondentes.length) return;
+        const acoes = document.createElement("div");
+        acoes.className = "mt-1";
+        for (const {linha} of correspondentes) {
+          const botao = modeloLocalizar.content.firstElementChild.cloneNode(true);
+          const nome = botao.querySelector(".nome-localizar-contato");
+          nome.textContent = " " + linha.dataset.nome;
+          nome.classList.toggle("sr-only", !mostrarNome);
+          botao.addEventListener("click", function () {
+            clearTimeout(prazoDestaque);
+            if (linhaLocalizada) linhaLocalizada.classList.remove("linha-localizada");
+            linhaLocalizada = linha;
+            linha.classList.add("linha-localizada");
+            linha.focus({preventScroll: true});
+            const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            linha.scrollIntoView({block: "center", inline: "nearest", behavior: reduzirMovimento ? "auto" : "smooth"});
+            prazoDestaque = setTimeout(() => linha.classList.remove("linha-localizada"), 3000);
+          });
+          acoes.appendChild(botao);
+        }
+        cartao.querySelector(".card-body").appendChild(acoes);
+      }
+
+      function encontrarNoTexto(texto) {
+        const emails = new Set((texto.match(padraoEmail) || []).map(normalizarEmail));
+        const nomes = " " + normalizarNome(texto.replace(padraoEmail, " ")) + " ";
+        const correspondentes = parceiros.filter(parceiro => emails.has(parceiro.email)
+          || parceiro.nomes.some(nome => nome.includes(" ") && nomes.includes(" " + nome + " ")));
+        return {emails, correspondentes};
+      }
+
+      for (const secao of projeto.querySelectorAll("[data-tipo-contato]")) {
+        const classe = "contato-" + secao.dataset.tipoContato;
+
+        function marcar(parceiro) {
+          encontrados.add(parceiro.linha);
+          parceiro.linha.classList.add(classe);
+          parceiro.linha.querySelector(".rotulo-contato." + classe).hidden = false;
+        }
+
+        for (const contato of secao.querySelectorAll("[data-nome-contato]")) {
+          const email = normalizarEmail(contato.dataset.emailContato);
+          const nome = normalizarNome(contato.dataset.nomeContato);
+          const porEmail = email ? parceiros.filter(parceiro => parceiro.email === email) : [];
+          const candidatos = porEmail.length ? porEmail : parceiros;
+          const correspondentes = porEmail.length === 1 ? porEmail : candidatos.filter(parceiro => parceiro.nomes.includes(nome));
+          if (correspondentes.length === 1) {
+            marcar(correspondentes[0]);
+            adicionarLocalizadores(contato, correspondentes, false);
+          } else {
+            semCorrespondencia.add(email || nome || contato);
+          }
+        }
+
+        for (const bloco of secao.querySelectorAll("[data-texto-contato]")) {
+          const texto = bloco.dataset.textoContato;
+          const {emails, correspondentes} = encontrarNoTexto(texto);
+          correspondentes.forEach(marcar);
+          adicionarLocalizadores(bloco, correspondentes, true);
+          const emailSemCorrespondencia = Array.from(emails).some(email => !parceiros.some(parceiro => parceiro.email === email));
+          const trechoSemCorrespondencia = texto.split(/[;\r\n]+/).map(trecho => trecho.trim()).filter(Boolean)
+            .some(trecho => !encontrarNoTexto(trecho).correspondentes.length);
+          const precisaConferir = emailSemCorrespondencia || trechoSemCorrespondencia;
+          if (precisaConferir) textosParaConferir++;
+        }
+      }
+      return {projeto, encontrados, semCorrespondencia, textosParaConferir};
+    }
+
+    $(function () {
+      const lista = document.getElementById("lista_projetos");
+      const modeloLocalizar = document.getElementById("acao-localizar-contato");
+      const projetos = Array.from(lista.querySelectorAll(".projeto_sel"), projeto => destacarContatosIndicados(projeto, modeloLocalizar));
+      if (!projetos.length) return;
+
+      $(lista).tooltip({
+        selector: ".historico-conexao",
+        trigger: "hover focus",
+        container: "body",
+        boundary: "window",
+        template: '<div class="tooltip tooltip-historico-conexao" role="tooltip"><div class="arrow"></div><div class="tooltip-inner"></div></div>',
       });
-    
+
+      const filtro = document.getElementById("so-conexoes-pendentes");
+      const contagem = document.getElementById("contagem-conexoes-pendentes");
+      const listaVazia = document.getElementById("sem-conexoes-pendentes");
+      const podeSalvar = lista.dataset.podeSalvar === "true";
+      const mensagens = {
+        salvando: ["Salvando…", "Saving…"],
+        salvo: ["Alteração salva.", "Change saved."],
+        simulacao: ["Alteração simulada.", "Simulated change."],
+        falha: ["Não foi possível confirmar a gravação. Tente novamente.", "The save could not be confirmed. Try again."],
+      };
+      const emIngles = () => !(localStorage.getItem("lingua") || navigator.language).startsWith("pt");
+
+      function traduzir(pt, en) {
+        return emIngles() ? en : pt;
+      }
+
+      function mostrarEstado(linha, estado) {
+        const aviso = linha.querySelector(".estado-conexao");
+        aviso.dataset.estado = estado;
+        aviso.classList.toggle("text-danger", estado === "falha");
+        aviso.classList.toggle("text-success", estado === "salvo");
+        aviso.textContent = traduzir(...mensagens[estado]);
+      }
+
+      function atualizarProjetos() {
+        let totalPendentes = 0;
+        for (const {projeto, encontrados, semCorrespondencia, textosParaConferir} of projetos) {
+          const semFuncao = Array.from(encontrados).filter(linha =>
+            !Array.from(linha.querySelectorAll(".conexao")).some(campo => campo.defaultChecked)
+          ).length;
+          const temOrganizacao = projeto.dataset.temOrganizacao === "true";
+          const temContatos = projeto.querySelector("[data-nome-contato], [data-texto-contato]");
+          const pendente = !temOrganizacao || !temContatos || semCorrespondencia.size > 0 || textosParaConferir > 0 || semFuncao > 0;
+          const resumo = projeto.querySelector(".resumo-conexoes");
+          const partes = [];
+
+          if (!temOrganizacao) partes.push(traduzir("Sem organização vinculada", "No linked organization"));
+          if (!temContatos) partes.push(traduzir("Sem contatos na proposta", "No contacts in the proposal"));
+          if (temContatos) {
+            partes.push(traduzir(`${encontrados.size} com correspondência`, `${encontrados.size} matched`));
+            if (semCorrespondencia.size) partes.push(traduzir(`${semCorrespondencia.size} sem correspondência`, `${semCorrespondencia.size} unmatched`));
+            if (textosParaConferir) partes.push(traduzir(`${textosParaConferir} ${textosParaConferir === 1 ? "bloco de texto" : "blocos de texto"} para conferir`, `${textosParaConferir} text ${textosParaConferir === 1 ? "block" : "blocks"} to review`));
+            if (semFuncao) partes.push(traduzir(`${semFuncao} sem função salva`, `${semFuncao} without a saved role`));
+          }
+          resumo.textContent = partes.join(" · ");
+          projeto.hidden = filtro.checked && !pendente;
+          if (pendente) totalPendentes++;
+        }
+        contagem.textContent = traduzir(`${totalPendentes} de ${projetos.length} com pendências`, `${totalPendentes} of ${projetos.length} pending`);
+        listaVazia.hidden = !(filtro.checked && totalPendentes === 0);
+      }
+
+      filtro.addEventListener("change", atualizarProjetos);
+      document.addEventListener("languageChanged", function () {
+        atualizarProjetos();
+        lista.querySelectorAll(".estado-conexao[data-estado]").forEach(aviso => {
+          mostrarEstado(aviso.closest(".linha-contato"), aviso.dataset.estado);
+        });
+      });
+      atualizarProjetos();
+      document.getElementById("filtro-projetos-conexoes").hidden = false;
+
+      $(lista).on("change", ".conexao", function () {
+        const campo = this;
+        const linha = campo.closest(".linha-contato");
+        if (!podeSalvar) {
+          mostrarEstado(linha, "simulacao");
+          return;
+        }
+
+        const checked = campo.checked;
+        const campos = linha.querySelectorAll(".conexao");
+        const tinhaFoco = document.activeElement === campo;
+        campos.forEach(input => { input.disabled = true; });
+        mostrarEstado(linha, "salvando");
+
+        function falha() {
+          campo.checked = campo.defaultChecked;
+          mostrarEstado(linha, "falha");
+        }
+
+        $.ajax({
+          url: "{% url 'seleciona_conexoes' %}?projeto=" + encodeURIComponent(campo.dataset.projeto),
+          type: "POST",
+          dataType: "json",
+          timeout: 15000,
+          data: {
+            csrfmiddlewaretoken: "{{ csrf_token }}",
+            tipo: campo.name,
+            parceiro_id: campo.value,
+            checked: checked,
+          },
+        }).done(function (dados) {
+          if (!dados || dados.atualizado !== true) {
+            falha();
+            return;
+          }
+          campo.defaultChecked = checked;
+          mostrarEstado(linha, "salvo");
+          atualizarProjetos();
+        }).fail(falha).always(function () {
+          campos.forEach(input => { input.disabled = false; });
+          if (tinhaFoco && document.activeElement === document.body) {
+            const alvo = linha.closest(".projeto_sel").hidden ? filtro : campo;
+            alvo.focus({preventScroll: true});
+          }
+        });
+      });
     });
 
   </script>

@@ -978,7 +978,7 @@ def seleciona_conexoes(request):
 
             if (not conexao.gestor_responsavel) and \
             (not conexao.mentor_tecnico) and \
-            (not conexao.recursos_humanos):
+            (not conexao.recursos_humanos) and (not conexao.colaboracao):
                 conexao.delete()
             else:
                 conexao.save()

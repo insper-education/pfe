@@ -63,7 +63,7 @@ from organizacoes.models import Segmento
 
 from propostas.support import ordena_propostas
 
-from projetos.models import Configuracao, Organizacao, Proposta, Projeto, Pedido
+from projetos.models import Configuracao, Organizacao, Proposta, Projeto, Pedido, Conexao
 from projetos.models import Avaliacao2, Feedback, Disciplina, Area
 from projetos.models import Recomendada
 from projetos.support import simple_upload, get_upload_path
@@ -1193,10 +1193,25 @@ def fechar_conexoes(request):
 
     ano, semestre = adianta_semestre_conf(get_object_or_404(Configuracao))
 
+    conexoes_anteriores = Conexao.objects.filter(
+        Q(projeto__ano__lt=ano) | Q(projeto__ano=ano, projeto__semestre__lt=semestre),
+        Q(gestor_responsavel=True) | Q(mentor_tecnico=True) | Q(recursos_humanos=True),
+        projeto__ano__gt=0,
+        projeto__semestre__gt=0,
+    ).select_related("projeto__proposta").only(
+        "parceiro_id", "gestor_responsavel", "mentor_tecnico", "recursos_humanos",
+        "projeto__ano", "projeto__semestre", "projeto__titulo_final", "projeto__proposta__titulo",
+    ).order_by("-projeto__ano", "-projeto__semestre", "-projeto_id")
+
     context = {
         "titulo": { "pt": "Fechar Conexões com Organizações", "en": "Close Connections with Organizations" },
         "mensagem_aviso": {"pt": mensagem, "en": mensagem},
-        "projetos": Projeto.objects.filter(ano=ano, semestre=semestre),
+        "projetos": Projeto.objects.filter(ano=ano, semestre=semestre)
+        .select_related("proposta__organizacao")
+        .prefetch_related(
+            "conexao_set", "proposta__organizacao__parceiro_set__user",
+            Prefetch("proposta__organizacao__parceiro_set__conexao_set", queryset=conexoes_anteriores, to_attr="conexoes_anteriores"),
+        ),
     }
 
     return render(request, "administracao/fechar_conexoes.html", context=context)
