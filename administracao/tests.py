@@ -3,10 +3,42 @@ from unittest.mock import MagicMock, patch
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase
+from django.urls import reverse
 
 from administracao.alocacao_grupos import ESCALA_PONTOS, otimizar_grupos
 from administracao.models import TextgraderAccessLog
+from projetos.models import Organizacao, Projeto, Proposta
+
+
+class FecharConexoesTemplateTests(SimpleTestCase):
+    def test_renderiza_projetos_sem_organizacao_ou_proposta(self):
+        organizacao = Organizacao(pk=3, nome="Organização cadastrada")
+        organizacao._prefetched_objects_cache = {"parceiro_set": []}
+        projetos = [
+            Projeto(pk=1),
+            Projeto(pk=2, proposta=Proposta(
+                nome_organizacao="Parceiro informado",
+                contatos_tecnicos="Contato técnico",
+                contatos_administrativos="Contato administrativo",
+            )),
+            Projeto(pk=3, proposta=Proposta(
+                pk=3, organizacao=organizacao, titulo="Projeto com organização",
+                contatos_tecnicos="Contato técnico",
+                contatos_administrativos="Contato administrativo",
+            )),
+        ]
+        html = render_to_string("administracao/fechar_conexoes.html", {"projetos": projetos, "csrf_token": "teste"})
+
+        self.assertIn("Organização não definida", html)
+        self.assertIn("Projeto sem proposta vinculada.", html)
+        self.assertIn("PROBLEMA NA IDENTIFICAÇÃO DO TÍTULO DO PROJETO", html)
+        self.assertIn("Parceiro informado", html)
+        self.assertIn("Contato técnico", html)
+        self.assertIn(reverse("organizacao_completo", args=[organizacao.pk]), html)
+        self.assertIn(f"organizacao={organizacao.pk}&proposta=3", html)
+        self.assertNotIn("organizacao=&", html)
 
 
 class PrepararTextgraderTests(SimpleTestCase):

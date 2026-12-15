@@ -58,15 +58,23 @@
   {% if projetos %}
 
     {% for projeto in projetos %}
+    {% with organizacao=projeto.organizacao %}
     <div class="projeto_sel" >
-      <a href="{% url 'organizacao_completo' projeto.organizacao.id %}" class="dark-blue-bold">{{ projeto.organizacao.nome }}</a> -
+      {% if organizacao.pk %}
+        <a href="{% url 'organizacao_completo' organizacao.pk %}" class="dark-blue-bold">{{ organizacao.nome }}</a>
+      {% elif projeto.proposta.nome_organizacao %}
+        <strong>{{ projeto.proposta.nome_organizacao }}</strong>
+      {% else %}
+        <strong>{% lng "Organização não definida" "Organization not specified" %}</strong>
+      {% endif %} -
       <a href="{% url 'projeto_infos' projeto.id %}"> {{projeto.get_titulo}}</a>
       <br>
       
+      {% if organizacao.pk %}
       {% with conexoes=projeto.conexao_set.all %}
       <table class="table table-borderless table-sm" style="width: 51.5em; border-collapse:separate; border-spacing: 4px 6px; margin-left: 6px; margin-right: 12px; margin-bottom: 6px; border: 0px;">
         <tbody>
-          {% for parceiro in projeto.organizacao.parceiro_set.all %}
+          {% for parceiro in organizacao.parceiro_set.all %}
             <tr style="background: #F0F0F0; line-height:1; height: 1px;">
               <td class="nomes_conec" style="width: 97%;  vertical-align: middle;">
                 <a href="{% url 'parceiro_detail' parceiro.id %}">{{ parceiro.user.get_full_name }}</a>
@@ -106,7 +114,10 @@
           {% endfor %}
         </tbody>
       </table>
+      {% endwith %}
+      {% endif %}
 
+      {% if projeto.proposta %}
       <div class="contatos_apres" style="background: #F5F5F5;">
         <strong>{% lng "Proposta criado por" "Proposal created by" %}:</strong>
         {{projeto.proposta.nome}} 
@@ -122,12 +133,14 @@
               <div class="card shadow-sm mb-2 border-primary">
                 <div class="card-body py-1 pl-2 pr-1">
                   {{projeto.proposta.contatos_tecnicos|linebreaks|bleach_urlize|safe}}
+                  {% if organizacao.pk %}
                   <div style="margin-top: 2px;">
                     <a class="btn btn-sm btn-success px-1 py-1 float-right" style="font-size: 0.6em; line-height: 1.0;" target="_blank" rel="noopener noreferrer"
-                      href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{projeto.organizacao.id}}&proposta={{projeto.proposta.id}}'>
+                      href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{organizacao.pk}}&proposta={{projeto.proposta.id}}'>
                       <i class="fa fa-user-plus"></i> {% lng "Cadastrar" "Register" %}
                     </a>
                   </div>
+                  {% endif %}
                 </div>
               </div>
             </div>
@@ -159,12 +172,14 @@
                         </li>
                       {% endif %}
                     </ul>
+                    {% if organizacao.pk %}
                     <div class="d-flex justify-content-end" style="margin-top: 2px;">
                       <a class="btn btn-sm btn-success px-1 py-1" style="font-size: 0.6em; line-height: 1.0;" target="_blank" rel="noopener noreferrer"
-                        href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{projeto.organizacao.id}}&nome={{ contato.nome }}&email={{ contato.email }}&telefone={{ contato.telefone }}&cargo={{ contato.cargo }}'> 
+                        href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{organizacao.pk}}&nome={{ contato.nome }}&email={{ contato.email }}&telefone={{ contato.telefone }}&cargo={{ contato.cargo }}'>
                         <i class="fa fa-user-plus"></i> {% lng "Cadastrar" "Register" %}
                       </a>
                     </div>
+                    {% endif %}
                   </div>
                 </div>
               </div>
@@ -187,12 +202,14 @@
               <div class="card shadow-sm mb-2 border-primary">
                 <div class="card-body py-1 pl-2 pr-1">
                   {{projeto.proposta.contatos_administrativos|linebreaks|bleach_urlize|safe}}
+                  {% if organizacao.pk %}
                   <div style="margin-top: 2px;">
                     <a class="btn btn-sm btn-success px-1 py-1 float-right" style="font-size: 0.6em; line-height: 1.0;" target="_blank" rel="noopener noreferrer"
-                      href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{projeto.organizacao.id}}&proposta={{projeto.proposta.id}}'>
+                      href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{organizacao.pk}}&proposta={{projeto.proposta.id}}'>
                       <i class="fa fa-user-plus"></i> {% lng "Cadastrar" "Register" %}
                     </a>
                   </div>
+                  {% endif %}
                 </div>
               </div>
             </div>
@@ -224,12 +241,14 @@
                         </li>
                       {% endif %}
                     </ul>
+                    {% if organizacao.pk %}
                     <div class="d-flex justify-content-end" style="margin-top: 2px;">
                       <a class="btn btn-sm btn-success px-1 py-1" style="font-size: 0.6em; line-height: 1.0;" target="_blank" rel="noopener noreferrer"
-                        href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{projeto.organizacao.id}}&nome={{ contato.nome }}&email={{ contato.email }}&telefone={{ contato.telefone }}&cargo={{ contato.cargo }}'> 
+                        href='{% url "cadastrar_usuario" %}?tipo=parceiro&organizacao={{organizacao.pk}}&nome={{ contato.nome }}&email={{ contato.email }}&telefone={{ contato.telefone }}&cargo={{ contato.cargo }}'>
                         <i class="fa fa-user-plus"></i> {% lng "Cadastrar" "Register" %}
                       </a>
                     </div>
+                    {% endif %}
                   </div>
                 </div>
               </div>
@@ -238,11 +257,11 @@
         </div>
       </div>
 
-      {% endwith %}
-
-
-
+      {% else %}
+        <div class="text-muted">{% lng "Projeto sem proposta vinculada." "Project has no linked proposal." %}</div>
+      {% endif %}
     </div>
+    {% endwith %}
     {% endfor %}
 
   {% else %}
