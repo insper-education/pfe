@@ -489,13 +489,14 @@ def projetos_lista(request):
                 else:
                     projetos_filtrados = projetos_filtrados.filter(alocacao__aluno__curso2__in=cursos_insper).distinct()
 
-            cabecalhos = [{ "pt": "Projeto", "en": "Project" },
+            cabecalhos = [{ "pt": "Organização", "en": "Sponsor" },
+                          { "pt": "Projeto", "en": "Project" },
+                          { "pt": "Orientador", "en": "Advisor" },
+                          { "pt": "Período", "en": "Semester", "esconder": True },
                           { "pt": "Estudantes", "en": "Students" },
                           { "pt": "Média CR", "en": "Average GPA" },
-                          { "pt": "Período", "en": "Semester" },
                           { "pt": "Horários", "en": "Hours" },
-                          { "pt": "Orientador", "en": "Advisor" },
-                          { "pt": "Organização", "en": "Sponsor" },]
+                          ]
             context = {
                 "projetos": projetos_filtrados,
                 "cabecalhos": cabecalhos,
