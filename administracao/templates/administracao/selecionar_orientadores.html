@@ -80,6 +80,16 @@
       max-width: 100%;
     }
 
+    .campo-orientador option,
+    .campo-orientador optgroup {
+      color: #495057;
+    }
+
+    .campo-orientador select:has(option[value=""]:checked),
+    .campo-orientador option[value=""] {
+      color: #b02a37;
+    }
+
     .estudantes-projeto {
       margin: .45rem 0 0;
       padding-left: 1.25rem;
@@ -166,9 +176,9 @@
           <a class="projeto-titulo" href="{% url 'projeto_infos' projeto.id %}">{{projeto.get_titulo}}</a>
 
           <div class="campo-orientador">
-            <label for="projeto{{projeto.id}}">Orientador(a):</label>
+            <label for="projeto{{projeto.id}}">{% lng "Orientador(a):" "Supervisor:" %}</label>
             <select class="orientador custom-select custom-select-sm" name="projeto{{projeto.id}}" id="projeto{{projeto.id}}" title="Selecione orientador do projeto">
-              <option selected value> -- selecione um orientador(a) -- </option>
+              <option selected value=""> -- selecione um orientador(a) -- </option>
               <optgroup label="Comitê Capstone">
               {% for orientador in orientadores %}
                 {% if orientador.membro_comite %}
@@ -208,11 +218,15 @@
                   data-toggle="tooltip" data-html="true" animation="true" title="">
                   {{alocacao.aluno.user.get_full_name}}
                   </a>
-                  <a href="mailto:{{alocacao.aluno.user.email}}">&lt;{{alocacao.aluno.user.email}}&gt;</a>
+                  <a href="mailto:{{alocacao.aluno.user.email}}">
+                    <span class="texto-longo">&lt;{{alocacao.aluno.user.email}}&gt;</span>
+                    <span class="texto-curto"><i class="far fa-envelope"></i></span>
+                  </a>
                   {% with curso=alocacao.aluno.curso2 %}
-                    {% if curso.nome or curso.sigla or curso.sigla_curta %}
-                      <span class="curso-etiqueta"{% if curso.cor %} style="--cor-curso: #{{ curso.cor }};"{% endif %}>
-                        {% firstof curso.nome curso.sigla curso.sigla_curta %}
+                    {% if curso.nome %}
+                      <span class="curso curso-etiqueta"{% if curso.cor %} style="--cor-curso: #{{ curso.cor }};"{% endif %}>
+                        <span class="texto-longo">{% lng curso.nome curso.nome_en %}</span>
+                        <span class="texto-curto">{{ curso.sigla_curta }}</span>
                       </span>
                     {% endif %}
                   {% endwith %}
@@ -265,10 +279,10 @@
 
       // Check se há alocações realizadas
       if(Object.keys(lista_orientadores).length !== 0) {
-        var tabela = "<h4>Alocações de Orientadores</h4>"
+        var tabela = '<h4>{% lng "Alocações de Orientadores" "Supervisor Allocations" %}</h4>'
 
         // Cria uma tabela
-        tabela += "<table id='tab_aloc'><thead><tr><th>Orientador</th><th>Qtd. de projetos</th></tr></thead><tbody>"
+        tabela += '<table id="tab_aloc"><thead><tr><th>{% lng "Orientador" "Supervisor" %}</th><th>{% lng "Qtd. de projetos" "Number of Projects" %}</th></tr></thead><tbody>'
         
         // Ordena a lista de orientadores
         var keys = Object.keys(lista_orientadores);
