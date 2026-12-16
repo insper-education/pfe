@@ -61,7 +61,8 @@
         backdrop: "static",
         keyboard: false
       }) 
-      .on("click", "#sim", function(e) {
+      .off("click.confirmarModal", "#sim")
+      .one("click.confirmarModal", "#sim", function(e) {
         e.preventDefault();
         $("#confirm").modal("hide");
         envia_modal(url);

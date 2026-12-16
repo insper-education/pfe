@@ -18,7 +18,7 @@
   }
 </style>
 
-<form method="post" enctype="multipart/form-data">
+<form id="form-anotacao" method="post" action="{{ url }}">
   {% csrf_token %}
 
   <div class="modal-header">
@@ -67,41 +67,42 @@
       {% endif %}
     </select> 
  
-    <input type="submit" style="display:none;"/>
+    <p class="text-danger mt-2 mb-0" role="alert" hidden>
+      {% lng "Não foi possível confirmar o salvamento da anotação." "Could not confirm that the note was saved." %}
+    </p>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-dismiss="modal">{% lng "Fechar" "Close" %}</button>
-    <button id="atualiza" type="button" class="btn btn-primary" data-dismiss="modal">{% lng "Atualizar" "Update" %}</button>
+    <button id="atualiza" type="submit" class="btn btn-primary">{% lng "Atualizar" "Update" %}</button>
   </div>
 
 </form>
 
 <script>
-  function atualiza(e) {
-    
-    if (!$("form")[0].checkValidity()) {
-        $("form").find('input[type="submit"]').click();
-        return false;
-    }
+  $("#form-anotacao").on("submit", function(e) {
+    e.preventDefault();
+    var formulario = $(this);
+    var botao = formulario.find("#atualiza");
+    if (botao.prop("disabled")) return;
 
-    var texto = $("#texto").val();
-    var data_hora = $("#data_hora").val();
-    var tipo_retorno = $("#tipo_retorno").val();
-
-    var organizacao_id = $("#organizacao_id").val();
+    var texto = formulario.find("#texto").val();
+    var tipo_retorno = formulario.find("#tipo_retorno").val();
+    var organizacao_id = formulario.find("#organizacao_id").val();
+    var aviso = formulario.find('[role="alert"]');
+    aviso.prop("hidden", true);
+    botao.prop("disabled", true);
 
     $.ajax({
         type: "POST",
-        url: "{{ url }}",
-        data: {
-            "texto": texto,
-            "data_hora": data_hora,
-            "tipo_retorno": tipo_retorno,
-            "organizacao_id": organizacao_id,
-            "csrfmiddlewaretoken": "{{ csrf_token }}",
-        },
+        url: formulario.attr("action"),
+        data: formulario.serialize(),
+        dataType: "json",
         success: function(response){
-            if (response.atualizado) {
+            if (response && response.atualizado) {
+              formulario.closest(".modal").modal("hide");
+              var evento = $.Event("anotacaoSalva");
+              $(document).trigger(evento);
+              if (evento.isDefaultPrevented()) return;
 
               {% if organiza_em_lista %}
                 var url = "{% url 'anotacao' %}" + organizacao_id + "/" + response.anotacao_id;
@@ -147,13 +148,11 @@
               {% endif %}
 
             } else {
-              alert("Erro: Alguma falha no sistema não permitiu atualizar os dados. entrar em contato com: lpsoares@insper.edu.br");
+              aviso.prop("hidden", false);
             }
         },
-        {% include "ajax_error_function.js" %}
+        error: function() { aviso.prop("hidden", false); },
+        complete: function() { botao.prop("disabled", false); }
     });
-
-  }
-
-  $("#atualiza").on("click", atualiza);
+  });
 </script>

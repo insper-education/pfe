@@ -27,9 +27,15 @@
 
   <div id="atualizar">
 
+    {% if data_inicio_anotacoes %}
+      <p id="periodo-anotacoes" class="small text-muted mb-2">
+        {% lng "Anotações desde" "Notes since" %} {{ data_inicio_anotacoes|date:"d/m/Y" }}
+      </p>
+    {% endif %}
+
     <div class="table-responsive">
 
-      <table id="OrganizacoesTable" class="table-bordered table-sm">
+      <table id="OrganizacoesTable" class="table-bordered table-sm"{% if data_inicio_anotacoes %} aria-describedby="periodo-anotacoes"{% endif %}>
         <thead class="table-info">
           <tr>
             <th>#</th>
@@ -69,7 +75,7 @@
                 {% if not anotacoes %}
                   --------
                 {% else %}
-                  {{anotacoes.first.momento|date:"d/m/y"}}
+                  {{anotacoes.0.momento|date:"d/m/y"}}
                 {% endif %}
               </td>
 
@@ -92,15 +98,15 @@
             </tr>
           {% endfor %}
         </tbody>
-        <caption>
-          {% lng "Mostrando últimos 6 meses de anotações" "Showing last 6 months of notes" %}
-        </caption>
       </table>
 
     </div>
 
     <div style="margin-top: 10px;">
       <b>{% lng "Total de Projetos" "Total of Projects" %}:</b> {{ projetos_periodo|length }}
+      {% if projetos_sem_organizacao %}
+        <small>({{ projetos_sem_organizacao }} {% lng "sem organização cadastrada" "without a registered organization" %})</small>
+      {% endif %}
     </div>
 
     <div class="flex-container">
@@ -125,6 +131,11 @@
     
     $(document).ready(function(){
       carrega_pagina();
+    });
+
+    $(document).on("anotacaoSalva", function(evento) {
+      evento.preventDefault();
+      recarregar_pagina();
     });
 
   </script>

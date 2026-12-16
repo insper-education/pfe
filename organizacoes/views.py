@@ -9,6 +9,7 @@ import datetime
 import dateutil.parser
 import json
 import logging
+from collections import defaultdict
 
 from django.core.exceptions import RequestDataTooBig
 from django.conf import settings
@@ -31,7 +32,7 @@ from users.support import adianta_semestre, get_edicoes, retrocede_semestre
 from users.models import PFEUser, Parceiro, Aluno, Alocacao
 
 from projetos.models import Proposta, Organizacao, Projeto, Configuracao, Feedback, Acompanhamento
-from projetos.models import Anotacao, Conexao, Documento, TipoRetorno, Evento, FeedbackEstudante
+from projetos.models import Anotacao, Conexao, Documento, TipoRetorno, FeedbackEstudante
 from operacional.models import Curso
 from documentos.models import TipoDocumento
 
@@ -538,37 +539,47 @@ def organizacoes_prospect(request):
 def organizacoes_projetos(request):
     """Exibe as organizações prospectadas e a última comunicação."""
     
-    if request.method == "POST" and "edicao" in request.POST:
-        edicao = request.POST["edicao"]
+    if request.method == "POST":
+        edicao = request.POST.get("edicao") or "todas"
         
-        evento = None
-        projetos_periodo = Projeto.objects.all()
-        if edicao not in ("todas",):
-            ano, semestre = map(int, edicao.split('.'))
+        data_inicio_anotacoes = None
+        projetos_periodo = Projeto.objects.select_related("proposta__organizacao", "orientador__user")
+        if edicao != "todas":
+            try:
+                ano, semestre = map(int, edicao.split('.'))
+            except ValueError:
+                return HttpResponseBadRequest("Edição inválida.")
             projetos_periodo = projetos_periodo.filter(ano=ano, semestre=semestre)
-            ano_r, semestre_r = retrocede_semestre(ano, semestre)
-            evento = Evento.get_evento(sigla="RCMG", ano=ano_r, semestre=semestre_r)
+            if ano > 0 and semestre in (1, 2):
+                ano_r, semestre_r = retrocede_semestre(ano, semestre)
+                data_inicio_anotacoes = datetime.date(ano_r, 1 if semestre_r == 1 else 7, 1)
 
-        organizacoes = []
+        projetos_por_organizacao = defaultdict(list)
+        projetos_sem_organizacao = 0
         for projeto in projetos_periodo:
-            if projeto.proposta.organizacao not in organizacoes:
-                organizacoes.append(projeto.proposta.organizacao)
-        
-        projetos = []
-        contato = []
-        for organizacao in organizacoes:
-            projetos.append(projetos_periodo.filter(proposta__organizacao=organizacao))
-            if evento:
-                contatos = Anotacao.objects.filter(organizacao=organizacao, momento__gte=evento.endDate).order_by("-momento")
+            if projeto.organizacao:
+                projetos_por_organizacao[projeto.organizacao].append(projeto)
             else:
-                contatos = Anotacao.objects.filter(organizacao=organizacao).order_by("-momento")
-            contato.append(contatos)
+                projetos_sem_organizacao += 1
 
-        organizacoes_list = list(zip(organizacoes, projetos, contato))
+        organizacoes = list(projetos_por_organizacao)
+        anotacoes = Anotacao.objects.filter(organizacao__in=organizacoes).select_related(
+            "autor", "tipo_retorno",
+        ).order_by("-momento", "-pk")
+        if data_inicio_anotacoes:
+            anotacoes = anotacoes.filter(momento__gte=data_inicio_anotacoes)
+        anotacoes_por_organizacao = defaultdict(list)
+        for anotacao_obj in anotacoes:
+            anotacoes_por_organizacao[anotacao_obj.organizacao_id].append(anotacao_obj)
 
         context = {
-            "organizacoes_list": organizacoes_list,
+            "organizacoes_list": [
+                (organizacao, projetos, anotacoes_por_organizacao[organizacao.pk])
+                for organizacao, projetos in projetos_por_organizacao.items()
+            ],
             "projetos_periodo": projetos_periodo,
+            "projetos_sem_organizacao": projetos_sem_organizacao,
+            "data_inicio_anotacoes": data_inicio_anotacoes,
             "organizacoes": organizacoes,
             "tipo_retorno": TipoRetorno.objects.all(),
             }
