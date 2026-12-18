@@ -15,7 +15,7 @@ from django.core.exceptions import RequestDataTooBig
 from django.conf import settings
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db import transaction, IntegrityError
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.http import HttpResponseNotFound, JsonResponse, HttpResponseBadRequest
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -32,7 +32,7 @@ from users.support import adianta_semestre, get_edicoes, retrocede_semestre
 from users.models import PFEUser, Parceiro, Aluno, Alocacao
 
 from projetos.models import Proposta, Organizacao, Projeto, Configuracao, Feedback, Acompanhamento
-from projetos.models import Anotacao, Conexao, Documento, TipoRetorno, FeedbackEstudante
+from projetos.models import Anotacao, Conexao, Documento, TipoRetorno, Evento, FeedbackEstudante
 from operacional.models import Curso
 from documentos.models import TipoDocumento
 
@@ -542,7 +542,7 @@ def organizacoes_projetos(request):
     if request.method == "POST":
         edicao = request.POST.get("edicao") or "todas"
         
-        data_inicio_anotacoes = None
+        evento = None
         projetos_periodo = Projeto.objects.select_related("proposta__organizacao", "orientador__user")
         if edicao != "todas":
             try:
@@ -550,9 +550,9 @@ def organizacoes_projetos(request):
             except ValueError:
                 return HttpResponseBadRequest("Edição inválida.")
             projetos_periodo = projetos_periodo.filter(ano=ano, semestre=semestre)
-            if ano > 0 and semestre in (1, 2):
+            if ano and semestre:
                 ano_r, semestre_r = retrocede_semestre(ano, semestre)
-                data_inicio_anotacoes = datetime.date(ano_r, 1 if semestre_r == 1 else 7, 1)
+                evento = Evento.get_evento(sigla="RCMG", ano=ano_r, semestre=semestre_r)
 
         projetos_por_organizacao = defaultdict(list)
         projetos_sem_organizacao = 0
@@ -563,7 +563,14 @@ def organizacoes_projetos(request):
                 projetos_sem_organizacao += 1
 
         organizacoes = list(projetos_por_organizacao)
-        anotacoes = Anotacao.objects.filter(organizacao__in=organizacoes).select_related(
+        data_inicio_anotacoes = evento.endDate if evento else None
+        historico = Anotacao.objects.filter(organizacao__in=organizacoes)
+        ultimos_contatos = dict(
+            historico.order_by().values("organizacao_id").annotate(
+                ultimo_contato=Max("momento"),
+            ).values_list("organizacao_id", "ultimo_contato")
+        )
+        anotacoes = historico.select_related(
             "autor", "tipo_retorno",
         ).order_by("-momento", "-pk")
         if data_inicio_anotacoes:
@@ -574,7 +581,8 @@ def organizacoes_projetos(request):
 
         context = {
             "organizacoes_list": [
-                (organizacao, projetos, anotacoes_por_organizacao[organizacao.pk])
+                (organizacao, projetos, anotacoes_por_organizacao[organizacao.pk],
+                 ultimos_contatos.get(organizacao.pk))
                 for organizacao, projetos in projetos_por_organizacao.items()
             ],
             "projetos_periodo": projetos_periodo,

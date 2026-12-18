@@ -8,11 +8,15 @@
 
 {% if not anotacoes %}
   <div style="float:left; width: 92%;">
-    <span id="contato_autor{{organizacao.id}}">---:</span>
-    <a id="organizacao{{organizacao.id}}"
-      data-confirmar="true"
-      class="open-modal imprimir"
-      >---------</a>
+    {% if marcador_anotacoes_vazias %}
+      <span class="dado-vazio">—</span>
+    {% else %}
+      <span id="contato_autor{{organizacao.id}}">---:</span>
+      <a id="organizacao{{organizacao.id}}"
+        data-confirmar="true"
+        class="open-modal imprimir"
+        >---------</a>
+    {% endif %}
   </div>
   <div class="esconder" style="float:right;">
     {% if organizacao %}
@@ -28,6 +32,7 @@
 {% else %}
 <div class="container2">
   <div id="mostra_anot_{{organizacao.id}}" class="mostra_anot">
+    {% if marcador_anotacoes_vazias %}<span class="dado-vazio">—</span>{% endif %}
     {% for anotacao in anotacoes %}
       <div style="background-color:#{{anotacao.tipo_retorno.cor}};" 
        data-toggle="tooltip" data-html="true" animation="true" title="{{anotacao.tipo_retorno.nome}}"
