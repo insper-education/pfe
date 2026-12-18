@@ -6,9 +6,44 @@
 {% endcomment %}
 
 {% load static %}
+{% load linguas %}
 
 {% block head %}
   {% include "tabelas_includes.html" %}
+  <style>
+    .resumo-orientacoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.4rem;
+      width: fit-content;
+      max-width: 100%;
+      margin: .75rem 0 0;
+      padding: .55rem .85rem;
+      border: 1px solid #dce3e9;
+      border-radius: .4rem;
+      background: #f6f8fa;
+    }
+
+    .resumo-orientacoes > div {
+      display: flex;
+      align-items: baseline;
+      gap: .4rem;
+    }
+
+    .resumo-orientacoes dt {
+      color: #526071;
+      font-size: .85rem;
+      font-weight: 400;
+    }
+
+    .resumo-orientacoes dd {
+      order: -1;
+      margin: 0;
+      color: #24324a;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
 {% endblock %}
 
 {% block content %}
@@ -27,15 +62,31 @@
             <a class="imprimir" href="{% url 'professor_detail' professor.id %}">{{professor.dedicacao}}</a>
           </td>
           <td data-sort="{{professor.user.email}}">
-            <a class="email" href="mailto:{{professor.user.email}}">{{professor.user.email}}</a>
+            <a class="imprimir email_tabela" href="mailto:{{professor.user.email}}">{{professor.user.email}}</a>
           </td>
           <td style="text-align: center;"> 
             {{grupos|length}}
           </td>
-          <td style="text-align: left;">{% for grupo in grupos %}<p>&bull; <span class="semestre">[{{grupo.ano}}.{{grupo.semestre}}] </span><span class="organizacao">({{grupo.organizacao}}) </span><span class="titulo_projeto">{{grupo.get_titulo}} </span><span class="tamanho_grupo">{ {{ grupo.alocacao_set.all.count }} estudante(s) }</span><br></p>{% endfor %}</td>
+          <td style="text-align: left;">{% for grupo in grupos %}<p>&bull; <span class="semestre">({{grupo.ano}}.{{grupo.semestre}}) </span><span class="organizacao">[{{grupo.organizacao}}] </span><span class="titulo_projeto">{{grupo.get_titulo}} </span><span class="tamanho_grupo">{ {{ grupo.total_estudantes }} estudante(s) }</span><br></p>{% endfor %}</td>
         </tr>
       {% endfor %}
     {% include "tabelas_bottom.html" %}
+    {% if cabecalhos %}
+      <dl class="resumo-orientacoes">
+        <div>
+          <dt>{% lng "Orientadores" "Advisors" %}</dt>
+          <dd>{{ orientacoes|length }}</dd>
+        </div>
+        <div>
+          <dt>{% lng "Grupos" "Groups" %}</dt>
+          <dd>{{ total_grupos }}</dd>
+        </div>
+        <div>
+          <dt>{% lng "Estudantes" "Students" %}</dt>
+          <dd>{{ total_estudantes }}</dd>
+        </div>
+      </dl>
+    {% endif %}
   </div>
 
   <script> 

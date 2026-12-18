@@ -20,7 +20,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db import transaction
-from django.db.models import Case, When, Value, F, Func, FloatField, Max, Prefetch, Q
+from django.db.models import Case, Count, When, Value, F, Func, FloatField, Max, Prefetch, Q
 from django.db.models.functions import Lower
 from django.http import Http404, HttpResponse, HttpResponseNotFound, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
@@ -2783,45 +2783,31 @@ def orientadores_tabela_completa(request):
 @permission_required("users.altera_professor", raise_exception=True)
 def orientadores_tabela(request):
     """Alocação dos Orientadores por semestre."""
-    
-    if request.method == "POST":
-        if "edicao" in request.POST:
-            edicao = request.POST["edicao"]
 
-            professores_pfe = Professor.objects.all().order_by(Lower("user__first_name"),
-                                                               Lower("user__last_name"))
+    if request.method == "POST" and "edicao" in request.POST:
+        edicao = request.POST["edicao"]
+        projetos = Projeto.objects.filter(orientador__isnull=False)
+        if edicao != "todas":
+            ano, semestre = edicao.split(".")
+            projetos = projetos.filter(ano=ano)
+            if semestre != "1/2":
+                projetos = projetos.filter(semestre=semestre)
 
-            professores = []
-
-            if edicao == "todas":
-                professores_pfe = professores_pfe.filter(professor_orientador__isnull=False).distinct()
-            else:
-                ano, semestre = edicao.split('.')
-                if semestre == "1/2":
-                    professores_pfe = professores_pfe.filter(professor_orientador__ano=ano).distinct()
-                else:
-                    professores_pfe = professores_pfe.filter(professor_orientador__ano=ano,
-                                                             professor_orientador__semestre=semestre).distinct()
-
-            professores = professores_pfe
-
-            grupos = []
-
-            for professor in professores:
-
-                grupos_pfe = Projeto.objects.filter(orientador=professor)
-
-                if edicao != "todas":
-                    if semestre == "1/2":
-                        grupos_pfe = grupos_pfe.filter(ano=ano)
-                    else:
-                        grupos_pfe = grupos_pfe.filter(ano=ano).\
-                                                filter(semestre=semestre)
-
-
-                grupos.append(grupos_pfe)
-
-            orientacoes = zip(professores, grupos)
+        projetos_sem_ordenacao = projetos.order_by()
+        grupos = projetos.select_related("proposta__organizacao").annotate(
+            total_estudantes=Count("alocacao"),
+        )
+        professores = (
+            Professor.objects.filter(pk__in=projetos_sem_ordenacao.values("orientador_id"))
+            .select_related("user")
+            .prefetch_related(Prefetch("professor_orientador", queryset=grupos, to_attr="grupos_da_edicao"))
+            .order_by(Lower("user__first_name"), Lower("user__last_name"))
+        )
+        orientacoes = [(professor, professor.grupos_da_edicao) for professor in professores]
+        total_estudantes = (
+            Alocacao.objects.filter(projeto__in=projetos_sem_ordenacao)
+            .order_by().values("aluno_id").distinct().count()
+        )
 
         cabecalhos = [{"pt": "Nome", "en": "Name"},
                       {"pt": "Tipo", "en": "Type"},
@@ -2831,6 +2817,8 @@ def orientadores_tabela(request):
 
         context = {
             "orientacoes": orientacoes,
+            "total_grupos": sum(len(grupos) for _, grupos in orientacoes),
+            "total_estudantes": total_estudantes,
             "cabecalhos": cabecalhos,
         }
 
