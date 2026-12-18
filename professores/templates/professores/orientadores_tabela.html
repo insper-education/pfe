@@ -11,6 +11,16 @@
 {% block head %}
   {% include "tabelas_includes.html" %}
   <style>
+    .orientacoes-projetos > li {
+      margin: 0;
+      padding: .15rem 0;
+      line-height: 1.35;
+    }
+
+    .orientacoes-projetos .tamanho_grupo {
+      color: #526071;
+    }
+
     .resumo-orientacoes {
       display: flex;
       flex-wrap: wrap;
@@ -67,7 +77,26 @@
           <td style="text-align: center;"> 
             {{grupos|length}}
           </td>
-          <td style="text-align: left;">{% for grupo in grupos %}<p>&bull; <span class="semestre">({{grupo.ano}}.{{grupo.semestre}}) </span><span class="organizacao">[{{grupo.organizacao}}] </span><span class="titulo_projeto">{{grupo.get_titulo}} </span><span class="tamanho_grupo">{ {{ grupo.total_estudantes }} estudante(s) }</span><br></p>{% endfor %}</td>
+          <td class="text-left">
+            <ul class="orientacoes-projetos list-unstyled mb-0">
+              {% for grupo in grupos %}
+                <li>
+                  &bull; <span class="semestre">({{ grupo.ano }}.{{ grupo.semestre }})</span>
+                  {% firstof grupo.organizacao.nome grupo.proposta.nome_organizacao as nome_organizacao %}
+                  {% if nome_organizacao %}<span class="organizacao">[{{ nome_organizacao }}]</span>{% endif %}
+                  <a class="imprimir titulo_projeto" href="{% url 'projeto_infos' grupo.pk %}">{{ grupo.get_titulo }}</a>
+                  <span class="tamanho_grupo">
+                    { {{ grupo.total_estudantes }}
+                    {% if grupo.total_estudantes == 1 %}
+                      {% lng "estudante" "student" %}
+                    {% else %}
+                      {% lng "estudantes" "students" %}
+                    {% endif %} }
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          </td>
         </tr>
       {% endfor %}
     {% include "tabelas_bottom.html" %}
