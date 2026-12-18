@@ -112,11 +112,40 @@
       margin: 3px 0px;
       padding: 3px 6px;
     }
+    .resumo-metricas {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      margin: 8px 0 0;
+      border: 1px solid #dce1e6;
+      background: #dce1e6;
+      font-size: .95em;
+    }
+    .resumo-metricas > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 7ch;
+      align-items: center;
+      gap: .4rem;
+      padding: 6px 10px;
+      background: #f7f8fa;
+    }
+    .resumo-metricas dt {
+      margin: 0;
+      font-weight: 400;
+    }
+    .resumo-metricas dd {
+      margin: 0;
+    }
     .resumo-tabela {
       width: 100%;
       margin-top: 8px;
       border-collapse: collapse;
+      table-layout: fixed;
       font-size: 0.95em;
+    }
+    .resumo-tabela tr {
+      display: table-row;
+      width: auto;
     }
     .resumo-tabela th,
     .resumo-tabela td {
@@ -131,11 +160,21 @@
     .resumo-tabela tbody tr:nth-child(even) {
       background: #fbfcfd;
     }
-    .resumo-tabela td.valor {
+    .resumo-metricas dd,
+    .resumo-tabela .valor {
       text-align: right;
-      width: 120px;
       font-weight: bold;
       color: #243244;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 600px) {
+      .resumo-metricas {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .resumo-tabela th,
+      .resumo-tabela td {
+        padding-inline: 6px;
+      }
     }
   </style>
   {% include "style_display_avaliacoes.html" %}
@@ -384,43 +423,54 @@
     {% if user.eh_admin %}
 
       <div id="resumo_prazos" class="div_arredondado" style="margin-bottom: 12px; margin-top: 24px;">
-        <strong>{% lng "Resumo de submissões" "Submission summary" %}:</strong>
-        <table class="resumo-tabela">
-          <tbody>
-            <tr>
-              <td>{% lng "Total de arquivos analisados" "Total submitted files" %}</td>
-              <td class="valor" id="resumo_total">-</td>
-              <td>{% lng "No prazo" "On time" %}</td>
-              <td class="valor" id="resumo_no_prazo">-</td>
-            </tr>
-            <tr>
-              <td>{% lng "Atrasados" "Late" %}</td>
-              <td class="valor" id="resumo_atrasadas">-</td>
-              <td>{% lng "No limite" "On deadline" %} (0 min)</td>
-              <td class="valor" id="resumo_no_limite">-</td>
-            </tr>
-            <tr>
-              <td>{% lng "Média de antecedência" "Average lead time" %} (min)</td>
-              <td class="valor" id="resumo_media_antecedencia">-</td>
-              <td>{% lng "Menor antecedência" "Minimum lead time" %} (min)</td>
-              <td class="valor" id="resumo_menor_antecedencia">-</td>
-            </tr>
-            <tr>
-              <td>{% lng "Maior antecedência" "Maximum lead time" %} (min)</td>
-              <td class="valor" id="resumo_maior_antecedencia">-</td>
-              <td>{% lng "Maior atraso" "Maximum delay" %} (min)</td>
-              <td class="valor" id="resumo_maior_atraso">-</td>
-            </tr>
-          </tbody>
-        </table>
+        <strong id="resumo_prazos_titulo">{% lng "Resumo de submissões" "Submission summary" %}:</strong>
+        <dl class="resumo-metricas" aria-labelledby="resumo_prazos_titulo">
+          <div>
+            <dt>{% lng "Total de arquivos analisados" "Total submitted files" %}</dt>
+            <dd id="resumo_total">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "No prazo" "On time" %}</dt>
+            <dd id="resumo_no_prazo">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "Atrasados" "Late" %}</dt>
+            <dd id="resumo_atrasadas">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "No limite" "On deadline" %} (0 min)</dt>
+            <dd id="resumo_no_limite">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "Média de antecedência" "Average lead time" %} (min)</dt>
+            <dd id="resumo_media_antecedencia">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "Menor antecedência" "Minimum lead time" %} (min)</dt>
+            <dd id="resumo_menor_antecedencia">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "Maior antecedência" "Maximum lead time" %} (min)</dt>
+            <dd id="resumo_maior_antecedencia">-</dd>
+          </div>
+          <div>
+            <dt>{% lng "Maior atraso" "Maximum delay" %} (min)</dt>
+            <dd id="resumo_maior_atraso">-</dd>
+          </div>
+        </dl>
         <div style="margin-top: 6px;">
-          <strong>{% lng "Distribuição dos deltas (min)" "Delta distribution (min)" %}:</strong>
-          <table class="resumo-tabela" id="resumo_distribuicao_tabela">
+          <strong id="resumo_distribuicao_titulo">{% lng "Distribuição dos deltas (min)" "Delta distribution (min)" %}:</strong>
+          <table class="resumo-tabela" id="resumo_distribuicao_tabela" aria-labelledby="resumo_distribuicao_titulo">
+            <colgroup>
+              <col style="width: 42%">
+              <col style="width: 36%">
+              <col style="width: 22%">
+            </colgroup>
             <thead>
               <tr>
-                <th>{% lng "Faixa" "Range" %}</th>
-                <th>{% lng "Antecedência" "Lead time" %}</th>
-                <th>{% lng "Atraso" "Delay" %}</th>
+                <th scope="col">{% lng "Faixa" "Range" %}</th>
+                <th scope="col" class="valor">{% lng "Antecedência" "Lead time" %}</th>
+                <th scope="col" class="valor">{% lng "Atraso" "Delay" %}</th>
               </tr>
             </thead>
             <tbody>
