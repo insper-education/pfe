@@ -1110,18 +1110,18 @@ def check_planos_de_orientacao(projetos, ano, semestre, PRAZO):
     today = datetime.date.today()
 
     evento = Evento.get_evento(sigla="IA", ano=ano, semestre=semestre)  # Início das aulas
-    prazo = evento.endDate + datetime.timedelta(days=(PRAZO + 5))
+    prazo = evento.endDate + datetime.timedelta(days=PRAZO + 5) if evento else None
 
     for projeto in projetos:
-        documentos = Documento.objects.filter(tipo_documento__nome="Plano de Orientação", projeto=projeto)
-        if not documentos.exists():
+        documento = Documento.objects.filter(
+            tipo_documento__nome="Plano de Orientação", projeto=projeto,
+        ).order_by("data").first()
+        if documento is None:
             itens.append(str(projeto))
-            atraso = max(atraso, (today - prazo).days)
-        else:
-            documento = documentos.order_by("data").first()
-            atraso_tmp = (documento.data.date() - prazo).days
-            if documento.data.date() > prazo and atraso_tmp > atraso:
-                atraso = atraso_tmp
+            if prazo:
+                atraso = max(atraso, (today - prazo).days)
+        elif prazo and documento.data:
+            atraso = max(atraso, (documento.data.date() - prazo).days)
 
     if not itens:
         cor = 'g'

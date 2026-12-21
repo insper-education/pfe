@@ -407,6 +407,28 @@ class AvaliarEntregasTests(SimpleTestCase):
         )
 
 
+class PendenciasProfessorTests(TestCase):
+    def test_area_dos_professores_abre_sem_inicio_das_aulas(self):
+        Configuracao.objects.create(ano=2027, semestre=1)
+        Exame.objects.get_or_create(titulo="Relato Quinzenal")
+        usuario = PFEUser.objects.create(
+            username="orientador_sem_calendario", tipo_de_usuario=2, is_superuser=True,
+        )
+        professor = Professor.objects.create(user=usuario)
+        projeto = Projeto.objects.create(
+            orientador=professor, ano=2027, semestre=1, titulo_final="Projeto sem calendário",
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(reverse("professores"), {"dynamic": "true"})
+
+        self.assertEqual(resposta.status_code, 200)
+        pendencia = resposta.context["pendencias"]["planos_de_orientacao"]
+        self.assertEqual(
+            pendencia, {"cor": "b", "prazo": None, "itens": [str(projeto)], "atraso": 0},
+        )
+
+
 class BloqueiaAvaliacaoTests(SimpleTestCase):
     def test_sem_documento_antes_e_depois_do_prazo(self):
         documentos = Mock()
