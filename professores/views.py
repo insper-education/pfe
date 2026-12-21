@@ -37,7 +37,6 @@ from .support import move_avaliacoes, ver_pendencias_professor, mensagem_edicao_
 from .support3 import resultado_projetos_intern, puxa_encontros, puxa_bancas, calculate_allocation_statistics
 
 from academica.models import Exame, Composicao, Peso
-from academica.support import get_nota_peso
 from academica.support4 import get_banca_estudante
 from academica.support5 import filtra_composicoes
 from academica.support_notas import converte_letra, converte_conceito
@@ -51,7 +50,7 @@ from documentos.models import TipoDocumento
 
 from estudantes.models import Relato, Pares, FeedbackPares
 
-from professores.support3 import get_banca_incompleta
+from professores.support3 import get_banca_incompleta, _filtra_entregas_precarregadas
 
 from projetos.models import Coorientador, ObjetivosDeAprendizagem, Avaliacao2, Observacao, RubricaEvidenciaAvaliacao
 from projetos.models import Banca, Evento, Encontro, Documento, TematicaEncontro
@@ -85,118 +84,6 @@ from .rubricas_evidencias import (
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
-
-
-class ListaComFirstLast(list):
-    """Lista pequena que preserva a interface first/last usada nas templates."""
-
-    def first(self):
-        return self[0] if self else None
-
-    def last(self):
-        return self[-1] if self else None
-
-
-def _filtra_entregas_precarregadas(composicoes, projeto, eventos_cache):
-    """Monta entregas em bloco para evitar milhares de queries na listagem geral."""
-
-    if projeto.orientador:
-        orientador = projeto.orientador.user
-    else:
-        orientador = None
-
-    tipo_documento_ids = {c.tipo_documento_id for c in composicoes if c.tipo_documento_id}
-    exame_ids = {c.exame_id for c in composicoes if c.exame_id}
-
-    documentos_por_tipo = defaultdict(ListaComFirstLast)
-    if tipo_documento_ids:
-        documentos = Documento.objects.filter(
-            projeto=projeto,
-            tipo_documento_id__in=tipo_documento_ids,
-        ).select_related("usuario", "tipo_documento").order_by("id")
-        for documento in documentos:
-            documentos_por_tipo[documento.tipo_documento_id].append(documento)
-
-    avaliacoes_por_exame = defaultdict(ListaComFirstLast)
-    avaliacoes_por_alocacao = defaultdict(ListaComFirstLast)
-    if exame_ids:
-        avaliacoes = Avaliacao2.objects.filter(
-            projeto=projeto,
-            exame_id__in=exame_ids,
-        ).select_related("objetivo", "exame", "avaliador", "alocacao").order_by("momento", "id")
-        for avaliacao in avaliacoes:
-            avaliacoes_por_exame[avaliacao.exame_id].append(avaliacao)
-            avaliacoes_por_alocacao[
-                (avaliacao.exame_id, avaliacao.avaliador_id, avaliacao.alocacao_id)
-            ].append(avaliacao)
-
-    observacoes_por_exame = defaultdict(ListaComFirstLast)
-    observacoes_por_alocacao = defaultdict(ListaComFirstLast)
-    if exame_ids:
-        observacoes = Observacao.objects.filter(
-            projeto=projeto,
-            exame_id__in=exame_ids,
-        ).select_related("exame", "avaliador", "alocacao").order_by("id")
-        for observacao in observacoes:
-            observacoes_por_exame[observacao.exame_id].append(observacao)
-            observacoes_por_alocacao[
-                (observacao.exame_id, observacao.avaliador_id, observacao.alocacao_id)
-            ].append(observacao)
-
-    alocacoes = [
-        alocacao for alocacao in projeto.alocacao_set.all()
-        if alocacao.aluno.externo is None
-    ]
-
-    entregas = []
-    for composicao in composicoes:
-        chave_evento = (composicao.tipo_evento_id, projeto.ano, projeto.semestre)
-        if chave_evento not in eventos_cache:
-            eventos_cache[chave_evento] = Evento.get_evento(
-                tipo=composicao.tipo_evento,
-                ano=projeto.ano,
-                semestre=projeto.semestre,
-            )
-        evento = eventos_cache[chave_evento]
-
-        if composicao.exame and composicao.exame.grupo:
-            avaliacoes = avaliacoes_por_exame[composicao.exame_id]
-            nota, peso = get_nota_peso(avaliacoes)
-            entregas.append({
-                "composicao": composicao,
-                "evento": evento,
-                "documentos": documentos_por_tipo[composicao.tipo_documento_id],
-                "avaliacoes": avaliacoes,
-                "nota": nota,
-                "observacao": observacoes_por_exame[composicao.exame_id].last(),
-            })
-        else:
-            alocacoes_entrega = {}
-            for alocacao in alocacoes:
-                chave = (
-                    composicao.exame_id,
-                    orientador.id if orientador else None,
-                    alocacao.id,
-                )
-                avaliacoes = avaliacoes_por_alocacao[chave]
-                nota, peso = get_nota_peso(avaliacoes)
-                alocacoes_entrega[alocacao] = {
-                    "documentos": ListaComFirstLast(
-                        documento for documento in documentos_por_tipo[composicao.tipo_documento_id]
-                        if documento.usuario_id == alocacao.aluno.user_id
-                    ),
-                    "avaliacoes": avaliacoes,
-                    "nota": nota,
-                    "observacao": observacoes_por_alocacao[chave].last(),
-                }
-
-            entregas.append({
-                "composicao": composicao,
-                "evento": evento,
-                "alocacoes": alocacoes_entrega,
-            })
-
-    return sorted(entregas, key=lambda t: (datetime.date.today() if t["evento"] is None else t["evento"].endDate))
 
 
 
@@ -395,7 +282,7 @@ def avaliar_entregas(request, prof_id=None):
         # Coletando entregas por projeto
         coordenacao = get_object_or_404(Configuracao).coordenacao.user == request.user
         composicoes = Composicao.objects.filter(
-            Q(entregavel=True) | Q(coordenacao=coordenacao)
+            Q(entregavel=True) & Q(coordenacao=coordenacao)
         ).select_related("exame", "tipo_documento", "tipo_evento")
         composicoes_cache = {}
         eventos_cache = {}

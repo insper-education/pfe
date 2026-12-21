@@ -8,13 +8,18 @@ Data: 23 de Janeiro de 2025
 
 import datetime
 import json
+from collections import defaultdict
 
 from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Q
 
 from projetos.models import Banca, Encontro
+from projetos.models import Coorientador, Avaliacao2, Observacao
+from projetos.models import Banca, Evento, Encontro, Documento
+from projetos.models import Projeto, Configuracao
 
+from academica.support import get_nota_peso
 from academica.support_notas import converte_letra
 
 from academica.support3 import get_media_alocacao_i
@@ -550,3 +555,115 @@ def calculate_allocation_statistics(projetos, horarios_struct):
         'histogram_projetos': histogram_projetos,
     }
 
+
+
+class ListaComFirstLast(list):
+    """Lista pequena que preserva a interface first/last usada nas templates."""
+
+    def first(self):
+        return self[0] if self else None
+
+    def last(self):
+        return self[-1] if self else None
+
+
+def _filtra_entregas_precarregadas(composicoes, projeto, eventos_cache):
+    """Monta entregas em bloco para evitar milhares de queries na listagem geral."""
+
+    if projeto.orientador:
+        orientador = projeto.orientador.user
+    else:
+        orientador = None
+
+    tipo_documento_ids = {c.tipo_documento_id for c in composicoes if c.tipo_documento_id}
+    exame_ids = {c.exame_id for c in composicoes if c.exame_id}
+
+    documentos_por_tipo = defaultdict(ListaComFirstLast)
+    if tipo_documento_ids:
+        documentos = Documento.objects.filter(
+            projeto=projeto,
+            tipo_documento_id__in=tipo_documento_ids,
+        ).select_related("usuario", "tipo_documento").order_by("id")
+        for documento in documentos:
+            documentos_por_tipo[documento.tipo_documento_id].append(documento)
+
+    avaliacoes_por_exame = defaultdict(ListaComFirstLast)
+    avaliacoes_por_alocacao = defaultdict(ListaComFirstLast)
+    if exame_ids:
+        avaliacoes = Avaliacao2.objects.filter(
+            projeto=projeto,
+            exame_id__in=exame_ids,
+        ).select_related("objetivo", "exame", "avaliador", "alocacao").order_by("momento", "id")
+        for avaliacao in avaliacoes:
+            avaliacoes_por_exame[avaliacao.exame_id].append(avaliacao)
+            avaliacoes_por_alocacao[
+                (avaliacao.exame_id, avaliacao.avaliador_id, avaliacao.alocacao_id)
+            ].append(avaliacao)
+
+    observacoes_por_exame = defaultdict(ListaComFirstLast)
+    observacoes_por_alocacao = defaultdict(ListaComFirstLast)
+    if exame_ids:
+        observacoes = Observacao.objects.filter(
+            projeto=projeto,
+            exame_id__in=exame_ids,
+        ).select_related("exame", "avaliador", "alocacao").order_by("id")
+        for observacao in observacoes:
+            observacoes_por_exame[observacao.exame_id].append(observacao)
+            observacoes_por_alocacao[
+                (observacao.exame_id, observacao.avaliador_id, observacao.alocacao_id)
+            ].append(observacao)
+
+    alocacoes = [
+        alocacao for alocacao in projeto.alocacao_set.all()
+        if alocacao.aluno.externo is None
+    ]
+
+    entregas = []
+    for composicao in composicoes:
+        chave_evento = (composicao.tipo_evento_id, projeto.ano, projeto.semestre)
+        if chave_evento not in eventos_cache:
+            eventos_cache[chave_evento] = Evento.get_evento(
+                tipo=composicao.tipo_evento,
+                ano=projeto.ano,
+                semestre=projeto.semestre,
+            )
+        evento = eventos_cache[chave_evento]
+
+        if composicao.exame and composicao.exame.grupo:
+            avaliacoes = avaliacoes_por_exame[composicao.exame_id]
+            nota, peso = get_nota_peso(avaliacoes)
+            entregas.append({
+                "composicao": composicao,
+                "evento": evento,
+                "documentos": documentos_por_tipo[composicao.tipo_documento_id],
+                "avaliacoes": avaliacoes,
+                "nota": nota,
+                "observacao": observacoes_por_exame[composicao.exame_id].last(),
+            })
+        else:
+            alocacoes_entrega = {}
+            for alocacao in alocacoes:
+                chave = (
+                    composicao.exame_id,
+                    orientador.id if orientador else None,
+                    alocacao.id,
+                )
+                avaliacoes = avaliacoes_por_alocacao[chave]
+                nota, peso = get_nota_peso(avaliacoes)
+                alocacoes_entrega[alocacao] = {
+                    "documentos": ListaComFirstLast(
+                        documento for documento in documentos_por_tipo[composicao.tipo_documento_id]
+                        if documento.usuario_id == alocacao.aluno.user_id
+                    ),
+                    "avaliacoes": avaliacoes,
+                    "nota": nota,
+                    "observacao": observacoes_por_alocacao[chave].last(),
+                }
+
+            entregas.append({
+                "composicao": composicao,
+                "evento": evento,
+                "alocacoes": alocacoes_entrega,
+            })
+
+    return sorted(entregas, key=lambda t: (datetime.date.today() if t["evento"] is None else t["evento"].endDate))
